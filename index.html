@@ -55,8 +55,12 @@ body.main { overflow:hidden; background:var(--dalam); }
 .koin { display:inline-grid; place-items:center; min-width:17px; height:17px; border-radius:9px; font-size:.68rem; font-weight:800; color:var(--tinta); background:#f2c230; border:1px solid #0006; }
 .koin.perak { background:#d5dbe0; }
 #samping .tombol { min-height:34px; padding:2px 8px; font-size:.82rem; flex:none; }
+[data-speaker] small, [data-mik] small { display:block; font-size:.72rem; font-weight:500; line-height:1.1; }
+.coret { position:relative; display:inline-block; } .coret::after { content:''; position:absolute; left:50%; top:-5%; width:3px; height:110%; background:#ff5a4d; border-radius:2px; transform:translateX(-50%) rotate(-45deg); }
+.mik { border-radius:50%; padding:1px; } .mik.bicara { background:#35c759; box-shadow:0 0 0 2px #35c759; }
 .tombol.nyala { background:#2c6b3c; border-color:#2c6b3c; color:#fff; }
 .duo { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+#samping .kata { display:none; } #samping .duo small { font-size:.65rem; white-space:nowrap; }
 #samping .duo .tombol { padding:2px 0; font-size:.75rem; }
 #papan { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:7px; min-width:0; min-height:0; }
 .baris { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; min-width:0; min-height:0; }
@@ -162,7 +166,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     </div>
     <p id="infoWaktu"></p>
     <button class="tombol" id="mulai">Mulai main</button>
-    <button class="tombol dua" data-suara>Nyalakan suara</button>
+    <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
     <button class="tombol dua" data-keluar>Keluar dari room</button>
   </div>
   <button class="tombol dua" data-aturan>Cara main</button>
@@ -174,7 +178,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <p id="kejadian"></p>
     <div id="pemain"></div>
     <button class="tombol" id="lewati" hidden>Lewati</button>
-    <button class="tombol dua" data-suara>Nyalakan suara</button>
+    <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
     <div class="duo"><button class="tombol dua" data-aturan>Aturan</button><button class="tombol dua" data-keluar>Keluar</button></div>
   </div>
   <div id="papan">
@@ -201,7 +205,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
   </ul>
   <p style="margin-top:10px">Pembuat room bisa membatasi waktu tiap giliran. Kalau waktu habis, Anda otomatis beristirahat dan giliran berpindah. Tanpa batas waktu, pemain yang diam lebih dari 90 detik bisa dilewati pemain lain.</p>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
-  <p style="margin-top:10px">Ketuk <b>Nyalakan suara</b> untuk mengobrol dengan pemain lain yang juga menyalakannya. Ketuk lagi untuk mematikan atau menyalakan mikrofon. Suara dikirim langsung antar-HP dan tidak direkam.</p>
+  <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
 </dialog>
@@ -210,7 +214,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 
 <script src="Game.js"></script>
 <script src="Pahlawan.js?v=2"></script>
-<script src="Suara.js?v=1"></script>
+<script src="Suara.js?v=3"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxCJe2MZXvEwyIqX-8RsVUP6bPZRq2YCSuYs6R4W3CXm4Ci4ZnmrDrNmqP_ryb6rCZk/exec';
 var AWAL = { room: (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 4), url: location.origin + location.pathname, kartu: KARTU, pesanan: PESANAN };
@@ -283,6 +287,7 @@ function terima(h) {
   var baru = !S || S.fase !== h.fase || S.giliran !== h.giliran;
   S = h; simpanan.taruh('jr_room', S.kode);
   gambar();
+  if (!suara) masukSuara();
   if (baru && S.fase === 'main' && S.giliran === S.saya && navigator.vibrate) navigator.vibrate(150);
 }
 
@@ -547,7 +552,8 @@ $('bagikan').onclick = function () {
   if (navigator.share) navigator.share({ text: teks, url: url }).catch(function (e) { if (e.name !== 'AbortError') manual(); });
   else manual();
 };
-document.querySelectorAll('[data-suara]').forEach(function (b) { b.onclick = tombolSuara; });
+document.querySelectorAll('[data-speaker]').forEach(function (b) { b.onclick = tombolSpeaker; });
+document.querySelectorAll('[data-mik]').forEach(function (b) { b.onclick = tombolMik; });
 document.querySelectorAll('[data-keluar]').forEach(function (b) { b.onclick = tanyaKeluar; });
 document.querySelectorAll('[data-aturan]').forEach(function (b) { b.onclick = function () { $('aturan').showModal(); }; });
 
