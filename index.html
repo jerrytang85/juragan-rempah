@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juragan Rempah</title>
+<link rel="preload" as="image" href="pahlawan.jpg">
 <style>
 :root { --laut:#12343b; --dalam:#0b252a; --garis:#2d5a62; --teks:#f3f1e7; --redup:#a9c3c4; --kartu:#f6f3e8; --tinta:#1c2b2d; --aksi:#ffb627;
   --r0:#f4c430; --r1:#c8372d; --r2:#3f8f4f; --r3:#6b4226; }
@@ -26,40 +27,84 @@ input { width:100%; min-height:46px; padding:8px 12px; border:1px solid var(--ga
 #kode { text-transform:uppercase; letter-spacing:.2em; }
 .kode { font-size:2.6rem; font-weight:800; letter-spacing:.2em; color:var(--aksi); }
 #daftar { margin:0; padding-left:22px; }
-#meja { max-width:1080px; margin:0 auto; padding:0 12px 24px; }
-#status { position:sticky; top:0; z-index:2; margin:0 -12px; padding:10px 12px; background:var(--dalam); display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; }
+/* Meja selalu mendatar. --W dan --H adalah lebar dan tinggi meja; di HP tegak meja diputar 90 derajat (lihat akhir gaya ini). */
+:root { --W:min(100vw,1200px); --H:min(100vh,680px); }
+@supports (height:100dvh) { :root { --H:min(100dvh,680px); } }
+body { --kubus:clamp(12px,min(var(--W) / 42,var(--H) / 19),27px); --k:var(--kubus); }
+body.main { overflow:hidden; background:var(--dalam); }
+#meja { width:var(--W); height:var(--H); margin:0 auto; padding:6px; display:grid; grid-template-columns:18% minmax(0,1fr); gap:8px; background:var(--laut); user-select:none; -webkit-user-select:none; }
+#samping { display:flex; flex-direction:column; gap:5px; min-height:0; }
+#status { border-radius:8px; padding:5px 8px; background:var(--dalam); line-height:1.2; overflow-wrap:anywhere; }
 #status.giliran { background:var(--aksi); color:var(--tinta); }
-#status b { overflow-wrap:anywhere; }
-#status button { min-height:36px; padding:4px 12px; flex:none; }
-.baris { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:thin; }
-#pemain { padding-top:10px; }
-.orang { flex:1 0 136px; border:1px solid var(--garis); border-radius:10px; padding:7px 9px; font-size:.82rem; }
-.orang.aktif { border-color:var(--aksi); box-shadow:0 0 0 1px var(--aksi); }
-.orang b { display:block; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.orang .isi { min-height:22px; margin:3px 0; }
-.kartu { flex:0 0 94px; min-height:118px; padding:8px 6px; border:0; border-radius:10px; background:var(--kartu); color:var(--tinta); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; }
-.kartu:disabled { cursor:default; opacity:1; color:var(--tinta); }
+#kejadian { margin:0; font-size:.72rem; line-height:1.25; color:var(--redup); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; flex:none; }
+#pemain { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:4px; scrollbar-width:none; }
+.orang { border:1px solid var(--garis); border-radius:7px; padding:3px 6px 5px; font-size:.75rem; flex:none; }
+.orang.aktif { border-color:var(--aksi); box-shadow:inset 0 0 0 1px var(--aksi); }
+.orang div { display:flex; align-items:center; gap:4px; }
+.orang b { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orang .isi { gap:1px; flex-wrap:nowrap; min-height:calc(var(--k) * .6); margin-top:2px; }
+.orang .r { width:calc(var(--k) * .56); height:calc(var(--k) * .56); border-radius:2px; }
+.koin { display:inline-grid; place-items:center; min-width:17px; height:17px; border-radius:9px; font-size:.68rem; font-weight:800; color:var(--tinta); background:#f2c230; border:1px solid #0006; }
+.koin.perak { background:#d5dbe0; }
+#samping .tombol { min-height:34px; padding:2px 8px; font-size:.82rem; flex:none; }
+#papan { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:7px; min-width:0; min-height:0; }
+.baris { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; min-width:0; min-height:0; }
+#dok { grid-template-columns:auto minmax(0,1fr) auto; gap:9px; border-top:2px solid var(--garis); padding-top:6px; }
+.kartu { position:relative; min-width:0; min-height:0; overflow:hidden; padding:0; border:2px solid #fffaf0; border-radius:8px; background:var(--kartu) radial-gradient(circle at 50% 50%,#c9a95a3a 0 1.5px,transparent 2px) 0 0/9px 9px; color:var(--tinta); display:flex; flex-direction:column; align-items:center; justify-content:space-between; line-height:1.1; box-shadow:0 2px 5px #0008; --k:calc(var(--kubus) * .84); }
+button.kartu { transition:translate .12s; } button.kartu:active { translate:0 2px; }
+.kartu.baru { animation:bagi .45s ease-out backwards; }
+@keyframes bagi { from { opacity:0; transform:translateX(-60px) rotateY(80deg); } }
+@media (prefers-reduced-motion:reduce) { .kartu.baru { animation:none; } }
+.pita { width:100%; padding:2px 3px; font-size:max(9px,calc(var(--k) * .72)); font-weight:700; color:#fff; background:var(--j); }
+.panen { --j:#2c6b3c; } .tukar { --j:#23508a; } .naik { --j:#74358a; }
+.tengah { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+.tengah .tanda { width:0; height:0; border:calc(var(--k) * .32) solid transparent; border-top-color:var(--j); border-bottom:0; }
+.harga { width:100%; padding:1px 0 2px; font-size:max(9px,calc(var(--k) * .68)); font-weight:700; background:#e6dcc0; }
+.foto { display:block; width:100%; aspect-ratio:1; background:#cfc3a3 url(pahlawan.jpg) calc(var(--x) * 20%) calc(var(--y) * 20%)/600% 600%; }
+/* Jendela foto menyesuaikan tinggi kartu; wajah ada di sekitar 47% tinggi petak. */
+.jendela { position:relative; flex:1; min-height:0; width:100%; overflow:hidden; container-type:size; }
+.tokoh .foto { --s:max(100cqw,118cqh); position:absolute; width:var(--s); left:calc(50cqw - var(--s) / 2); top:calc(50cqh - var(--s) * .47); }
+.tokoh .bawah { width:100%; padding:2px 1px 4px; background:var(--kartu); border-top:2px solid #b98b2f; display:grid; gap:2px; }
+.nama { font-size:max(8.5px,calc(var(--k) * .62)); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dek { border-radius:8px; border:2px solid #fffaf0; display:grid; place-items:center; color:#fff; font-size:max(9px,calc(var(--k) * .68)); font-weight:700; box-shadow:3px 3px 0 -1px #d8cfb4,0 2px 6px #0008; background:radial-gradient(ellipse 35% 22% at 50% 25%,#d9a441 96%,transparent),radial-gradient(ellipse 35% 22% at 50% 75%,#d9a441 96%,transparent),radial-gradient(ellipse 22% 35% at 25% 50%,#d9a441 96%,transparent),radial-gradient(ellipse 22% 35% at 75% 50%,#d9a441 96%,transparent),#7a2318; background-size:16px 16px; }
+.dek span { width:100%; padding:3px 0; text-align:center; background:#5c170f; }
+.sisa { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; font-size:.7rem; color:var(--redup); }
+.sisa .koin { width:30px; height:30px; border-radius:50%; font-size:.9rem; box-shadow:0 3px 0 #0005; }
+.kartu.tak { opacity:.5; }
 .kartu.bisa { box-shadow:0 0 0 3px var(--aksi); }
-.kartu.pakai { opacity:.45; }
-.kartu .poin { font-size:1.7rem; font-weight:800; line-height:1; }
-.kartu .ket { font-size:.75rem; color:#4d5f61; }
-.bonus { font-size:.75rem; font-weight:700; border-radius:6px; padding:1px 7px; background:#e3ddc5; }
+.kartu .poin { position:absolute; top:2px; left:2px; min-width:calc(var(--k) * 1.75); padding:2px 3px; border-radius:6px; text-align:center; font-size:calc(var(--k) * 1.15); font-weight:800; line-height:1.1; color:#fff; background:#7a2318; border:1px solid #f0d48a; }
+.tingkat { font-size:calc(var(--k) * 1.9); font-weight:800; line-height:1; color:var(--j); }
+.kartu .koin { position:absolute; top:3px; right:3px; padding:0 4px; }
+.bonus { display:flex; gap:2px; align-items:center; font-size:.68rem; font-weight:700; border-radius:5px; padding:1px 3px; background:#f2d98c; }
 .isi { display:flex; flex-wrap:wrap; justify-content:center; gap:3px; }
-.orang .isi { justify-content:flex-start; }
-.r { display:inline-grid; place-items:center; width:21px; height:21px; border-radius:5px; font-size:.78rem; font-weight:800; color:#fff; border:1px solid #0005; }
-.orang .r { width:16px; height:16px; font-size:.65rem; border-radius:4px; }
-.r0 { background:var(--r0); color:#1c2b2d; } .r1 { background:var(--r1); } .r2 { background:var(--r2); } .r3 { background:var(--r3); }
-.muatan { justify-content:flex-start; gap:5px; min-height:32px; }
-.muatan .r { width:30px; height:30px; font-size:1rem; }
-.legenda { font-size:.8rem; color:var(--redup); display:flex; flex-wrap:wrap; gap:4px 12px; margin:8px 0; }
+.r0 { --w:var(--r0); --g:#b08400; } .r1 { --w:var(--r1); } .r2 { --w:var(--r2); } .r3 { --w:var(--r3); }
+.r { display:inline-block; flex:none; width:var(--k); height:var(--k); border-radius:22%; background:var(--w); border:1px solid #0006; box-shadow:inset 0 2px 0 #fff5,inset 0 -2px 0 #0003; }
+.r.kurang { background:transparent; border:2px solid var(--g,var(--w)); box-shadow:none; }
+.bonus .r { width:calc(var(--k) * .7); height:calc(var(--k) * .7); }
+#simpanan { display:flex; flex-direction:column; justify-content:center; gap:5px; font-size:.75rem; }
+#gudang { display:grid; grid-template-columns:repeat(5,calc(var(--k) * 1.25)); gap:3px; }
+#gudang span { width:calc(var(--k) * 1.25); height:calc(var(--k) * 1.25); }
+#gudang .lubang { border:1px dashed var(--garis); border-radius:22%; }
+#tangan { display:flex; gap:5px; overflow-x:auto; padding:3px; margin:-3px 0; scrollbar-width:none; }
+#tangan .kartu { flex:0 0 calc(var(--kubus) * 4 + 6px); }
+#tangan .pakai { opacity:.32; }
+#istirahat { width:calc(var(--k) * 4 + 14px); min-height:0; padding:2px; font-size:.78rem; line-height:1.2; }
+#istirahat span { display:block; font-weight:500; font-size:.7rem; }
+.legenda { display:flex; flex-wrap:wrap; gap:4px 14px; margin:10px 0; }
 .legenda span { display:inline-flex; gap:5px; align-items:center; }
-#log { margin:0; padding:0; list-style:none; font-size:.85rem; color:var(--redup); }
-dialog { width:min(400px,calc(100vw - 24px)); border:0; border-radius:14px; padding:18px; background:var(--kartu); color:var(--tinta); }
+dialog { position:fixed; inset:50% auto auto 50%; translate:-50% -50%; margin:0; width:460px; max-width:calc(100vw - 20px); max-height:calc(100vh - 20px); overflow:auto; border:0; border-radius:14px; padding:14px 16px; background:var(--kartu); color:var(--tinta); }
+body.main dialog { max-width:calc(var(--W) - 20px); max-height:calc(var(--H) - 12px); }
 dialog::backdrop { background:#000a; }
+.contoh { width:110px; height:150px; margin:0 auto; --kubus:22px; }
+.rinci { display:grid; grid-template-columns:130px 1fr; gap:14px; align-items:center; }
+.rinci .foto { border-radius:8px; border:2px solid #b98b2f; }
+.rinci .isi { justify-content:flex-start; --k:24px; } .rinci p { margin:0 0 8px; }
+#kipas { display:flex; justify-content:center; height:112px; }
+#kipas .foto { width:84px; height:104px; aspect-ratio:auto; background-size:auto 600%; border:3px solid #fffaf0; border-radius:8px; margin:0 -11px; box-shadow:0 3px 8px #0008; rotate:calc(var(--i) * 7deg); translate:0 calc(var(--i) * var(--i) * 3px); }
 dialog h2 { font-size:1.15rem; margin:0 0 6px; }
 dialog p { margin:0 0 10px; }
 .pilih { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0; }
-.pilih button { min-height:62px; border:0; border-radius:10px; color:#fff; font-size:.8rem; }
+.pilih button { min-height:56px; background:var(--w); border:0; border-radius:10px; color:#fff; font-size:.8rem; }
 .pilih button.r0 { color:#1c2b2d; }
 .pilih button:disabled { opacity:.3; }
 .pilih b { display:block; font-size:1.2rem; }
@@ -69,10 +114,18 @@ dialog p { margin:0 0 10px; }
 dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 #hasil ol { padding-left:24px; } #hasil li { padding:3px 0; }
 #pesan { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9; width:max-content; max-width:calc(100vw - 24px); background:#fff; color:#8f1d14; font-weight:600; padding:10px 16px; border-radius:10px; box-shadow:0 4px 18px #0008; }
+@media (orientation:portrait) and (max-width:599px) and (pointer:coarse) {
+  body.main { --W:100vh; --H:100vw; }
+  @supports (height:100dvh) { body.main { --W:100dvh; } }
+  body.main #meja { position:fixed; top:0; left:100vw; margin:0; transform-origin:0 0; transform:rotate(90deg); }
+  body.main dialog { rotate:90deg; }
+  body.main #pesan { left:32px; bottom:auto; top:50%; transform:translate(-50%,-50%) rotate(90deg); max-width:calc(var(--W) - 24px); }
+}
 </style>
 </head>
 <body>
 <main id="depan">
+  <div id="kipas" aria-hidden="true"></div>
   <h1>Juragan Rempah</h1>
   <p>Kumpulkan, tukar, dan jual rempah. 2 sampai 5 pemain, masing-masing dari HP sendiri.</p>
   <div id="masuk" style="display:grid;gap:14px">
@@ -86,45 +139,51 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <button class="tombol dua" id="bagikan">Bagikan link ke teman</button>
     <label id="linkKotak" hidden>Salin link ini <input id="link" readonly></label>
     <div>Pemain yang sudah masuk:<ol id="daftar"></ol></div>
+    <p>Permainan tampil mendatar, jadi miringkan HP Anda setelah mulai.</p>
     <button class="tombol" id="mulai">Mulai main</button>
   </div>
   <button class="tombol dua" data-aturan>Cara main</button>
 </main>
 
 <main id="meja" hidden>
-  <div id="status" aria-live="polite"><b id="teksStatus"></b><button class="tombol dua" id="lewati" hidden>Lewati</button><button class="tombol dua" data-aturan>Aturan</button></div>
-  <div class="baris" id="pemain"></div>
-  <h2>Pesanan <small id="infoPesanan"></small></h2>
-  <div class="baris" id="pesanan"></div>
-  <h2>Pasar kartu dagang <small>paling kiri gratis</small></h2>
-  <div class="baris" id="pasar"></div>
-  <h2>Gudang Anda <small id="infoGudang"></small></h2>
-  <div class="isi muatan" id="gudang"></div>
-  <h2>Kartu di tangan <small id="infoTangan"></small></h2>
-  <div class="baris" id="tangan"></div>
-  <button class="tombol" id="istirahat">Istirahat: ambil kembali kartu terpakai</button>
-  <div class="legenda" id="legenda"></div>
-  <h2>Kejadian</h2>
-  <ul id="log"></ul>
+  <div id="samping">
+    <b id="status" aria-live="polite"></b>
+    <p id="kejadian"></p>
+    <div id="pemain"></div>
+    <button class="tombol" id="lewati" hidden>Lewati</button>
+    <button class="tombol dua" data-aturan>Cara main</button>
+  </div>
+  <div id="papan">
+    <div class="baris" id="pesanan"></div>
+    <div class="baris" id="pasar"></div>
+    <div class="baris" id="dok">
+      <div id="simpanan"><div id="gudang"></div><span id="infoGudang"></span></div>
+      <div id="tangan"></div>
+      <button class="tombol" id="istirahat"></button>
+    </div>
+  </div>
 </main>
 
 <dialog id="aksi"></dialog>
 <dialog id="aturan">
   <h2>Cara main</h2>
-  <p>Setiap giliran pilih <b>satu</b> tindakan:</p>
+  <div class="legenda" id="legenda"></div>
+  <p>Urutan dari termurah ke termahal. Setiap giliran pilih <b>satu</b> tindakan:</p>
   <ul>
     <li><b>Mainkan kartu</b> dari tangan untuk memanen, menukar, atau menaikkan tingkat rempah. Kartu tukar boleh diulang selama rempah cukup.</li>
     <li><b>Ambil kartu dagang</b> dari pasar. Paling kiri gratis. Untuk kartu lain, taruh 1 rempah di setiap kartu di sebelah kirinya. Rempah yang ada di kartu ikut Anda dapatkan.</li>
-    <li><b>Penuhi pesanan</b> dengan rempah yang diminta untuk mendapat poin. Dua pesanan paling kiri memberi bonus koin: emas 3 poin, perak 1 poin.</li>
+    <li><b>Penuhi pesanan</b> dengan rempah yang diminta untuk mendapat poin. Kotak berongga berarti rempah itu belum Anda punya, dan bingkai kuning berarti pesanan bisa dipenuhi. Dua pesanan paling kiri memberi bonus koin: emas 3 poin, perak 1 poin.</li>
     <li><b>Istirahat</b> untuk mengambil kembali semua kartu yang sudah terpakai.</li>
   </ul>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
+  <p><small>Gambar pahlawan: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
 </dialog>
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
 <script src="Game.js"></script>
+<script src="Pahlawan.js"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxCJe2MZXvEwyIqX-8RsVUP6bPZRq2YCSuYs6R4W3CXm4Ci4ZnmrDrNmqP_ryb6rCZk/exec';
 var AWAL = { room: (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 4), url: location.origin + location.pathname, kartu: KARTU, pesanan: PESANAN };
@@ -144,19 +203,27 @@ if (!token) {
 }
 
 function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-function rempah(c) { return '<span class="r r' + c + '" role="img" aria-label="' + NAMA[c] + '" title="' + NAMA[c] + '"></span>'; }
+function rempah(c, kurang) { return '<span class="r r' + c + (kurang ? ' kurang' : '') + '" role="img" aria-label="' + NAMA[c] + '" title="' + NAMA[c] + '"></span>'; }
 function deret(r) { return r.map(function (n, c) { return rempah(c).repeat(n); }).join(''); }
 function hitung(t) { var r = [0, 0, 0, 0]; t.split('').forEach(function (c) { r[c - 1]++; }); return r; }
 function cukup(r, b) { return b.every(function (x, c) { return r[c] >= x; }); }
 function total(r) { return r[0] + r[1] + r[2] + r[3]; }
 function nilaiPesanan(r) { return r[0] + 2 * r[1] + 3 * r[2] + 4 * r[3] + Math.max(0, r.filter(Boolean).length - 2); } // sama dengan poinPesanan_ di Game.js
 
-function isiKartu(id) {
-  var k = AWAL.kartu[id];
-  if (k[0] === '^') return '<span class="ket">Naikkan</span><span class="poin">+' + k[1] + '</span><span class="ket">tingkat</span>';
-  var s = k.split('>');
-  return s[0] ? '<span class="isi">' + deret(hitung(s[0])) + '</span><span class="ket">jadi ↓</span><span class="isi">' + deret(hitung(s[1])) + '</span>'
-    : '<span class="ket">Panen</span><span class="isi">' + deret(hitung(s[1])) + '</span>';
+function jenis(id) { var k = AWAL.kartu[id]; return k[0] === '>' ? 'panen' : k[0] === '^' ? 'naik' : 'tukar'; }
+function isiKartu(id, kaki) {
+  var k = AWAL.kartu[id], s = k.split('>'), j = jenis(id);
+  return '<span class="pita">' + { panen: 'Panen', naik: 'Naik', tukar: 'Tukar' }[j] + '</span><span class="tengah">' +
+    (j === 'naik' ? '<span class="tingkat">+' + k[1] + '</span>' : (s[0] ? '<span class="isi">' + deret(hitung(s[0])) + '</span><span class="tanda"></span>' : '') + '<span class="isi">' + deret(hitung(s[1])) + '</span>') + '</span>' + (kaki || '');
+}
+function foto(id, gaya) { return '<span class="foto" style="--x:' + id % 6 + ';--y:' + Math.floor(id / 6) + ';' + (gaya || '') + '"></span>'; }
+function butuh(b, r) { return b.map(function (n, c) { var ada = Math.min(n, r[c]); return rempah(c).repeat(ada) + rempah(c, true).repeat(n - ada); }).join(''); }
+
+// Meja digambar ulang beberapa kali per langkah, jadi waktu muncul tiap kartu dicatat supaya animasinya tidak terputus.
+var muncul = {};
+function baru(kunci) {
+  var umur = Date.now() - (muncul[kunci] = muncul[kunci] || Date.now());
+  return umur < 450 ? { kelas: ' baru', gaya: 'animation-delay:-' + umur + 'ms' } : { kelas: '', gaya: '' };
 }
 
 var waktuPesan;
@@ -171,7 +238,7 @@ function panggil(q) {
 function kirim(q) {
   if (sibuk) return;
   sibuk = true; clearTimeout(timer); document.body.style.cursor = 'progress';
-  if (S && S.fase === 'main') $('teksStatus').textContent = 'Mengirim...';
+  if (S && S.fase === 'main') gambar();
   panggil(q).then(function (h) {
     if (h.salah) { pesan(h.salah); return S && panggil({ a: 'lihat', v: -1 }).then(terima); }
     terima(h);
@@ -206,6 +273,7 @@ document.addEventListener('visibilitychange', function () {
 function gambarLewati() { $('lewati').hidden = !(S.fase === 'main' && S.giliran !== S.saya && S.diam > 90000); }
 
 function gambar() {
+  document.body.classList.toggle('main', S.fase !== 'lobi');
   $('depan').hidden = S.fase !== 'lobi'; $('meja').hidden = S.fase === 'lobi';
   $('masuk').style.display = 'none'; $('lobi').hidden = false;
   if (S.fase === 'lobi') {
@@ -216,38 +284,41 @@ function gambar() {
     return;
   }
   var saya = S.pemain[S.saya], giliran = S.fase === 'main' && S.giliran === S.saya, boleh = giliran && !S.buang && !sibuk;
+  // Kartu yang tidak bisa dipakai tetap bisa diketuk, supaya alasannya muncul (lihat alasan()).
+  function kartu(aksi, i, bisa, kelas, kunci, isi) {
+    var b = baru(S.kode + kunci), sorot = aksi === 'penuhi';
+    return '<button class="kartu ' + kelas + b.kelas + (bisa && sorot ? ' bisa' : boleh && !bisa && !sorot ? ' tak' : '') + '" style="' + b.gaya + '" data-' + aksi + '="' + i + '" aria-disabled="' + !bisa + '">' + isi + '</button>';
+  }
+  function koin(n, perak, awalan) { return n ? '<span class="koin' + (perak ? ' perak' : '') + '" title="' + (perak ? 'Perak' : 'Emas') + '">' + (awalan || '') + n + '</span>' : ''; }
   $('status').className = giliran ? 'giliran' : '';
-  $('teksStatus').textContent = (S.fase === 'selesai' ? 'Permainan selesai' : giliran ? 'Giliran Anda' : 'Menunggu ' + S.pemain[S.giliran].nama) + (S.akhir && S.fase === 'main' ? ' · putaran terakhir' : '');
+  $('status').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
+  document.title = giliran ? 'Giliran Anda! Juragan Rempah' : 'Juragan Rempah';
+  $('kejadian').textContent = S.log[0] || '';
   gambarLewati();
 
   $('pemain').innerHTML = S.pemain.map(function (p, i) {
-    return '<div class="orang' + (i === S.giliran && S.fase === 'main' ? ' aktif' : '') + '"><b>' + esc(p.nama) + (i === S.saya ? ' (Anda)' : '') + '</b><div class="isi">' + deret(p.r) + '</div>Pesanan ' + p.nPoin + '/' + S.target +
-      ' · Kartu ' + (p.nTangan + p.nPakai) + '<br>Emas ' + p.emas + ' · Perak ' + p.perak + (p.skor != null ? '<br><b>' + p.skor + ' poin</b>' : '') + '</div>';
+    return '<div class="orang' + (i === S.giliran && S.fase === 'main' ? ' aktif' : '') + '"><div><b>' + esc(p.nama) + '</b>' + koin(p.emas) + koin(p.perak, true) + '<span title="Pesanan terpenuhi">' + p.nPoin + '/' + S.target + '</span></div><div class="isi">' + deret(p.r) + '</div></div>';
   }).join('');
 
-  $('infoPesanan').textContent = 'sisa koin: emas ' + S.emas + ', perak ' + S.perak;
-  $('pesanan').innerHTML = S.pesanan.map(function (id, i) {
-    var b = hitung(AWAL.pesanan[id]), bisa = boleh && cukup(saya.r, b);
-    var bonus = i === 0 && S.emas ? '+3 emas' : S.perak && i === (S.emasHabis ? 0 : 1) ? '+1 perak' : '';
-    return '<button class="kartu' + (bisa ? ' bisa' : '') + '" data-penuhi="' + i + '"' + (bisa ? '' : ' disabled') + '>' + (bonus ? '<span class="bonus">' + bonus + '</span>' : '') +
-      '<span class="poin">' + nilaiPesanan(b) + '</span><span class="isi">' + deret(b) + '</span></button>';
+  $('pesanan').innerHTML = '<div class="dek"><span>Pesanan</span></div>' + S.pesanan.map(function (id, i) {
+    var b = hitung(AWAL.pesanan[id]);
+    var bonus = i === 0 && S.emas ? koin(3, false, '+') : S.perak && i === (S.emasHabis ? 0 : 1) ? koin(1, true, '+') : '';
+    return kartu('penuhi', i, boleh && cukup(saya.r, b), 'tokoh', 'p' + id, '<span class="jendela">' + foto(id) + '</span><span class="poin">' + nilaiPesanan(b) + '</span>' + bonus +
+      '<span class="bawah"><span class="nama">' + esc(PAHLAWAN[id][0]) + '</span><span class="isi">' + butuh(b, saya.r) + '</span></span>');
+  }).join('') + '<div class="sisa">Sisa koin' + koin(S.emas) + koin(S.perak, true) + '</div>';
+  $('pasar').innerHTML = '<div class="dek"><span>Pasar</span></div>' + S.pasar.map(function (x, i) {
+    return kartu('ambil', i, boleh && total(saya.r) >= i, jenis(x.id), 'd' + x.id, isiKartu(x.id, (total(x.r) ? '<span class="bonus">+' + deret(x.r) + '</span>' : '') + '<span class="harga">' + (i ? 'bayar ' + i : 'gratis') + '</span>'));
   }).join('');
-  $('pasar').innerHTML = S.pasar.map(function (x, i) {
-    var bisa = boleh && total(saya.r) >= i;
-    return '<button class="kartu" data-ambil="' + i + '"' + (bisa ? '' : ' disabled') + '><span class="ket">' + (i ? 'bayar ' + i : 'gratis') + '</span>' + isiKartu(x.id) +
-      (total(x.r) ? '<span class="bonus">dapat</span><span class="isi">' + deret(x.r) + '</span>' : '') + '</button>';
-  }).join('');
-  $('gudang').innerHTML = deret(saya.r) || 'Kosong';
-  $('infoGudang').textContent = total(saya.r) + ' dari 10';
-  $('infoTangan').textContent = saya.pakai.length ? saya.pakai.length + ' terpakai (pudar)' : '';
-  $('tangan').innerHTML = saya.tangan.map(function (id, i) {
-    return '<button class="kartu" data-main="' + i + '"' + (boleh && bisaMain(id, saya.r) ? '' : ' disabled') + '>' + isiKartu(id) + '</button>';
-  }).join('') + saya.pakai.map(function (id) { return '<div class="kartu pakai">' + isiKartu(id) + '</div>'; }).join('');
+  var lubang = Math.max(0, 10 - total(saya.r));
+  $('gudang').innerHTML = deret(saya.r) + '<span class="lubang"></span>'.repeat(lubang);
+  $('infoGudang').textContent = total(saya.r) + '/10 rempah, ' + saya.skor + ' poin';
+  $('tangan').innerHTML = saya.tangan.map(function (id, i) { return kartu('main', i, boleh && bisaMain(id, saya.r), jenis(id), 't' + id, isiKartu(id)); }).join('') +
+    saya.pakai.map(function (id) { return '<div class="kartu pakai ' + jenis(id) + '" title="Sudah terpakai">' + isiKartu(id) + '</div>'; }).join('');
+  $('istirahat').innerHTML = 'Istirahat<span>' + (saya.pakai.length ? 'ambil ' + saya.pakai.length + ' kartu' : 'belum perlu') + '</span>';
   $('istirahat').disabled = !boleh || !saya.pakai.length && saya.tangan.length > 0;
-  $('log').innerHTML = S.log.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
 
-  if (giliran && S.buang && !sibuk && !$('aksi').open) pilihRempah({ judul: 'Gudang penuh', ket: 'Pilih ' + S.buang + ' rempah untuk dibuang.', min: S.buang, maks: S.buang, wajib: true, ok: 'Buang', q: { a: 'buang' } });
-  if (!giliran && $('aksi').open) $('aksi').close();
+  if (giliran && S.buang && !sibuk && !$('aksi').open) pilihRempah({ judul: 'Gudang penuh', ket: 'Buang ' + S.buang + ' rempah. Yang termurah sudah dipilihkan; ketuk Ulangi untuk memilih sendiri.', min: S.buang, maks: S.buang, wajib: true, ok: 'Buang', q: { a: 'buang' } });
+  if (!giliran && $('aksi').open && !$('aksi').dataset.info) $('aksi').close();
   if (S.fase === 'selesai' && !hasilTampil) tampilHasil();
 }
 
@@ -261,6 +332,8 @@ function bukaAksi(html) { var d = $('aksi'); d.innerHTML = html; if (!d.open) d.
 // Satu dialog untuk membayar, membuang, dan menaikkan tingkat.
 function pilihRempah(o) {
   var r, pilih;
+  $('aksi').dataset.info = '';
+  function ambil(c) { r[c]--; if (o.naik) r[c + 1]++; pilih.push(c); }
   function ulang() { r = S.pemain[S.saya].r.slice(); pilih = []; tampil(); }
   function tampil() {
     bukaAksi('<h2>' + o.judul + '</h2><p>' + o.ket + '</p><div class="pilih">' + r.map(function (n, c) {
@@ -271,19 +344,21 @@ function pilihRempah(o) {
   }
   $('aksi').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.c) { var c = +b.dataset.c; r[c]--; if (o.naik) r[c + 1]++; pilih.push(c); tampil(); }
+    if (b.dataset.c) { ambil(+b.dataset.c); tampil(); }
     else if (b.dataset.x === 'ulang') ulang();
     else { $('aksi').close(); if (b.dataset.x === 'ok') { o.q.pilih = pilih; kirim(o.q); } }
   };
   $('aksi').oncancel = function (e) { if (o.wajib) e.preventDefault(); };
   ulang();
+  if (!o.naik) { while (pilih.length < o.maks) ambil(r.findIndex(Boolean)); tampil(); } // langsung pilihkan yang termurah
 }
 
-function tanya(judul, isi, ok, q, maks) {
+function tanya(judul, isi, ok, q, maks, info) {
   var n = 1;
   function tampil() {
+    $('aksi').dataset.info = info ? 1 : '';
     bukaAksi('<h2>' + judul + '</h2>' + isi(n) + (maks > 1 ? '<div class="kali"><button class="tombol dua" data-n="-1" aria-label="Kurangi"' + (n > 1 ? '' : ' disabled') + '>−</button>' + n + ' kali<button class="tombol dua" data-n="1" aria-label="Tambah"' + (n < maks ? '' : ' disabled') + '>+</button></div>' : '') +
-      '<div class="kaki"><button class="tombol dua" data-x="batal">Batal</button><button class="tombol" data-x="ok">' + ok + '</button></div>');
+      '<div class="kaki"><button class="tombol dua" data-x="batal">' + (info ? 'Tutup' : 'Batal') + '</button>' + (info ? '' : '<button class="tombol" data-x="ok">' + ok + '</button>') + '</div>');
   }
   $('aksi').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -294,23 +369,38 @@ function tanya(judul, isi, ok, q, maks) {
   tampil();
 }
 
+function alasan(d) {
+  if (sibuk) return 'Tunggu sebentar.';
+  if (S.fase === 'selesai') return 'Permainan sudah selesai.';
+  if (S.giliran !== S.saya) return 'Belum giliran Anda.';
+  if (d.ambil) return 'Butuh ' + d.ambil + ' rempah untuk membayar kartu ini.';
+  return d.penuhi ? 'Rempah untuk pesanan ini belum lengkap.' : 'Rempah untuk kartu ini belum cukup.';
+}
+
+function rinci(i, bisa) {
+  var id = S.pesanan[i], b = hitung(AWAL.pesanan[id]), r = S.pemain[S.saya].r, alas = bisa ? '' : alasan({ penuhi: String(i) });
+  tanya(esc(PAHLAWAN[id][0]), function () {
+    return '<div class="rinci">' + foto(id) + '<div><p>' + esc(PAHLAWAN[id][1]) + '</p><p><b>' + nilaiPesanan(b) + ' poin</b></p><span class="isi">' + butuh(b, r) + '</span>' + (alas ? '<p style="margin-top:8px">' + alas + '</p>' : '') + '</div></div>';
+  }, 'Penuhi pesanan', { a: 'penuhi', i: i }, 1, !bisa);
+}
+
 $('meja').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || b.disabled) return;
   var d = b.dataset, saya = S.pemain[S.saya], i;
+  if (d.penuhi) return rinci(+d.penuhi, b.getAttribute('aria-disabled') !== 'true');
+  if (b.getAttribute('aria-disabled') === 'true') return pesan(alasan(d));
   if (d.main) {
     i = +d.main; var k = AWAL.kartu[saya.tangan[i]];
     if (k[0] === '^') return pilihRempah({ judul: 'Naikkan tingkat', ket: 'Ketuk rempah untuk menaikkannya satu tingkat, maksimal ' + k[1] + ' kali.', min: 1, maks: +k[1], naik: true, ok: 'Mainkan', q: { a: 'main', i: i } });
     var s = k.split('>'), beri = hitung(s[0]), dapat = hitung(s[1]), maks = 1;
     if (s[0]) maks = Math.min.apply(null, beri.map(function (x, c) { return x ? Math.floor(saya.r[c] / x) : 99; }));
     var kali = function (r, n) { return '<span class="isi">' + deret(r.map(function (x) { return x * n; })) + '</span>'; };
-    tanya(s[0] ? 'Tukar rempah' : 'Panen rempah', function (n) { return (s[0] ? '<p>Beri</p>' + kali(beri, n) : '') + '<p>Dapat</p>' + kali(dapat, n); }, 'Mainkan', { a: 'main', i: i }, maks);
+    var isi = function (n) { return total(saya.r) + n * (total(dapat) - total(beri)); };
+    tanya(s[0] ? 'Tukar rempah' : 'Panen rempah', function (n) { return (s[0] ? '<p>Beri</p>' + kali(beri, n) : '') + '<p>Dapat</p>' + kali(dapat, n) + (isi(n) > 10 ? '<p><b>Gudang jadi ' + isi(n) + ', Anda harus membuang ' + (isi(n) - 10) + '.</b></p>' : ''); }, 'Mainkan', { a: 'main', i: i }, maks);
   } else if (d.ambil) {
     i = +d.ambil;
-    if (i) pilihRempah({ judul: 'Ambil kartu', ket: 'Pilih ' + i + ' rempah untuk membayar. Rempah ini bisa didapat pemain lain.', min: i, maks: i, ok: 'Ambil', q: { a: 'ambil', i: i } });
-    else tanya('Ambil kartu gratis ini?', function () { return '<div class="isi">' + isiKartu(S.pasar[0].id) + '</div>'; }, 'Ambil', { a: 'ambil', i: 0, pilih: [] }, 1);
-  } else if (d.penuhi) {
-    i = +d.penuhi; var b2 = hitung(AWAL.pesanan[S.pesanan[i]]);
-    tanya('Penuhi pesanan ' + nilaiPesanan(b2) + ' poin?', function () { return '<p>Rempah yang dikirim:</p><span class="isi">' + deret(b2) + '</span>'; }, 'Penuhi', { a: 'penuhi', i: i }, 1);
+    if (i) pilihRempah({ judul: 'Ambil kartu', ket: 'Bayar ' + i + ' rempah. Yang termurah sudah dipilihkan; ketuk Ulangi untuk memilih sendiri.', min: i, maks: i, ok: 'Ambil', q: { a: 'ambil', i: i } });
+    else tanya('Ambil kartu gratis ini?', function () { return '<div class="kartu contoh ' + jenis(S.pasar[0].id) + '">' + isiKartu(S.pasar[0].id) + '</div>'; }, 'Ambil', { a: 'ambil', i: 0, pilih: [] }, 1);
   }
 });
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
@@ -322,7 +412,7 @@ function tampilHasil() {
   $('hasil').innerHTML = '<h2>' + (urut[0].i === S.saya ? 'Anda menang!' : esc(urut[0].p.nama) + ' menang!') + '</h2><ol>' + urut.map(function (x) { return '<li>' + esc(x.p.nama) + ': <b>' + x.p.skor + ' poin</b></li>'; }).join('') +
     '</ol><div class="kaki"><button class="tombol dua" id="tutupHasil">Lihat meja</button><button class="tombol" id="mainLagi">Main lagi</button></div>';
   $('tutupHasil').onclick = function () { $('hasil').close(); };
-  $('mainLagi').onclick = function () { $('hasil').close(); S = null; hasilTampil = false; $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = ''; };
+  $('mainLagi').onclick = function () { $('hasil').close(); S = null; hasilTampil = false; document.body.classList.remove('main'); $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = ''; };
   $('hasil').showModal();
 }
 
@@ -344,6 +434,7 @@ $('bagikan').onclick = function () {
 };
 document.querySelectorAll('[data-aturan]').forEach(function (b) { b.onclick = function () { $('aturan').showModal(); }; });
 
+$('kipas').innerHTML = [1, 3, 4, 2, 0].map(function (id, i) { return foto(id, '--i:' + (i - 2)); }).join('');
 $('lobi').hidden = true; // gaya display di atas ditimpa aturan [hidden]
 $('legenda').innerHTML = NAMA.map(function (n, c) { return '<span>' + rempah(c) + n + '</span>'; }).join('');
 $('nama').value = simpanan.ambil('jr_nama') || '';
