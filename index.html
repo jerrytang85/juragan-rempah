@@ -34,7 +34,10 @@ body { --kubus:clamp(12px,min(var(--W) / 42,var(--H) / 19),27px); --k:var(--kubu
 body.main { overflow:hidden; background:var(--dalam); }
 #meja { width:var(--W); height:var(--H); margin:0 auto; padding:6px; display:grid; grid-template-columns:18% minmax(0,1fr); gap:8px; background:var(--laut); user-select:none; -webkit-user-select:none; }
 #samping { display:flex; flex-direction:column; gap:5px; min-height:0; }
-#atur { border:1px solid var(--garis); border-radius:10px; padding:8px 12px 12px; margin:0; display:flex; align-items:center; gap:10px; }
+#atur { border:1px solid var(--garis); border-radius:10px; padding:4px 12px; }
+#saklar { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+#pakaiWaktu { width:24px; min-height:24px; height:24px; margin:0; flex:none; accent-color:var(--aksi); }
+#isiWaktu { display:flex; align-items:center; gap:10px; padding-bottom:8px; }
 #geser { flex:1; min-width:0; padding:0; border:0; background:none; accent-color:var(--aksi); }
 #detik { width:76px; }
 #waktu { flex:none; overflow-wrap:normal; white-space:nowrap; font-size:1.25rem; font-weight:800; font-variant-numeric:tabular-nums; }
@@ -153,9 +156,10 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <label id="linkKotak" hidden>Salin link ini <input id="link" readonly></label>
     <div>Pemain yang sudah masuk:<ol id="daftar"></ol></div>
     <p>Permainan tampil mendatar, jadi miringkan HP Anda setelah mulai.</p>
-    <fieldset id="atur"><legend>Waktu per giliran (15–120 detik)</legend>
-      <input type="range" id="geser" min="15" max="120" aria-label="Geser waktu per giliran"><input type="number" id="detik" min="15" max="120" inputmode="numeric" aria-label="Detik per giliran"> detik
-    </fieldset>
+    <div id="atur">
+      <label id="saklar"><input type="checkbox" id="pakaiWaktu" checked> Batasi waktu tiap giliran</label>
+      <div id="isiWaktu"><input type="range" id="geser" min="15" max="120" value="60" aria-label="Geser waktu per giliran, 15 sampai 120 detik"><input type="number" id="detik" min="15" max="120" value="60" inputmode="numeric" aria-label="Detik per giliran, 15 sampai 120"> detik</div>
+    </div>
     <p id="infoWaktu"></p>
     <button class="tombol" id="mulai">Mulai main</button>
     <button class="tombol dua" data-suara>Nyalakan suara</button>
@@ -169,6 +173,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <div id="status"><b id="teksStatus" aria-live="polite"></b><span id="waktu" role="timer"></span></div>
     <p id="kejadian"></p>
     <div id="pemain"></div>
+    <button class="tombol" id="lewati" hidden>Lewati</button>
     <button class="tombol dua" data-suara>Nyalakan suara</button>
     <div class="duo"><button class="tombol dua" data-aturan>Aturan</button><button class="tombol dua" data-keluar>Keluar</button></div>
   </div>
@@ -194,7 +199,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <li><b>Penuhi pesanan</b> dengan rempah yang diminta untuk mendapat poin. Tanda centang berarti rempah itu sudah Anda punya, dan bingkai kuning berarti pesanan bisa dipenuhi. Dua pesanan paling kiri memberi bonus koin: emas 3 poin, perak 1 poin.</li>
     <li><b>Istirahat</b> untuk mengambil kembali semua kartu yang sudah terpakai.</li>
   </ul>
-  <p style="margin-top:10px">Setiap giliran ada batas waktu yang diatur pembuat room. Kalau habis, Anda otomatis beristirahat dan giliran berpindah.</p>
+  <p style="margin-top:10px">Pembuat room bisa membatasi waktu tiap giliran. Kalau waktu habis, Anda otomatis beristirahat dan giliran berpindah. Tanpa batas waktu, pemain yang diam lebih dari 90 detik bisa dilewati pemain lain.</p>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
   <p style="margin-top:10px">Ketuk <b>Nyalakan suara</b> untuk mengobrol dengan pemain lain yang juga menyalakannya. Ketuk lagi untuk mematikan atau menyalakan mikrofon. Suara dikirim langsung antar-HP dan tidak direkam.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
@@ -304,6 +309,7 @@ document.addEventListener('visibilitychange', function () {
 var tenggat = 0, lapor = 0;
 var jam = setInterval(function () {
   if (!S || S.fase !== 'main') return;
+  if (!S.waktu) { $('lewati').hidden = S.giliran === S.saya || tenggat - Date.now() > -2200; return; } // timer dimatikan
   var sisa = tenggat - Date.now(), detik = Math.max(0, Math.min(S.waktu, Math.ceil(sisa / 1000)));
   if ($('waktu').textContent !== String(detik)) $('waktu').textContent = detik;
   $('waktu').className = detik <= 10 ? 'gawat' : '';
@@ -324,9 +330,13 @@ function gambar() {
     $('daftar').innerHTML = S.pemain.map(function (p, i) { return '<li>' + esc(p.nama) + (i === S.saya ? ' (Anda)' : '') + (i === 0 ? ', pembuat room' : '') + ' ' + ikonSuara(p.nama) + '</li>'; }).join('');
     $('atur').hidden = $('mulai').hidden = !pembuat;
     $('infoWaktu').hidden = pembuat;
-    $('infoWaktu').textContent = 'Waktu per giliran: ' + S.waktu + ' detik. Menunggu ' + S.pemain[0].nama + ' memulai permainan.';
-    if (!pembuat) pilihWaktu = 0;
-    if (!pilihWaktu) $('geser').value = $('detik').value = S.waktu;
+    $('infoWaktu').textContent = (S.waktu ? 'Waktu per giliran: ' + S.waktu + ' detik.' : 'Giliran tanpa batas waktu.') + ' Menunggu ' + S.pemain[0].nama + ' memulai permainan.';
+    if (!pembuat) pilihWaktu = null;
+    if (pilihWaktu === null) {
+      $('pakaiWaktu').checked = S.waktu > 0;
+      $('isiWaktu').hidden = !S.waktu;
+      if (S.waktu) $('geser').value = $('detik').value = S.waktu;
+    }
     $('mulai').disabled = S.pemain.length < 2 || sibuk;
     $('mulai').textContent = S.pemain.length < 2 ? 'Menunggu teman masuk...' : 'Mulai dengan ' + S.pemain.length + ' pemain';
     return;
@@ -339,7 +349,8 @@ function gambar() {
   }
   function koin(n, perak, awalan) { return n ? '<span class="koin' + (perak ? ' perak' : '') + '" title="' + (perak ? 'Perak' : 'Emas') + '">' + (awalan || '') + n + '</span>' : ''; }
   $('status').className = giliran ? 'giliran' : '';
-  $('waktu').hidden = S.fase !== 'main';
+  $('waktu').hidden = S.fase !== 'main' || !S.waktu;
+  $('lewati').hidden = true; // dimunculkan oleh hitung mundur
   $('teksStatus').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
   document.title = giliran ? 'Giliran Anda! Juragan Rempah' : 'Juragan Rempah';
   $('kejadian').textContent = S.log[0] || '';
@@ -475,12 +486,13 @@ $('meja').addEventListener('click', function (e) {
   addEventListener('pointerup', function () { mulai = null; });
   t.addEventListener('click', function (e) { if (geser) { geser = false; e.stopPropagation(); } }, true); // melepas geseran bukan memilih kartu
 })();
+$('lewati').onclick = function () { kirim({ a: 'lewati' }); };
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
 
 function keDepan() {
   if ($('hasil').open) $('hasil').close();
   hentiSuara();
-  S = null; hasilTampil = false; pilihWaktu = 0; clearTimeout(timer); simpanan.taruh('jr_room', '');
+  S = null; hasilTampil = false; pilihWaktu = null; clearTimeout(timer); simpanan.taruh('jr_room', '');
   document.body.classList.remove('main'); document.title = 'Juragan Rempah';
   $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('linkKotak').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = '';
 }
@@ -517,15 +529,18 @@ function masuk(a) {
 $('gabung').onclick = function () { masuk('gabung'); };
 $('buat').onclick = function () { masuk('buat'); };
 // Pilihan disimpan di sini sampai room ditinggalkan, supaya polling tidak mengembalikannya ke nilai lama.
-var pilihWaktu = 0;
+var pilihWaktu = null; // null = belum diubah di HP ini, 0 = timer mati
 function aturWaktu(nilai) {
-  pilihWaktu = Math.min(120, Math.max(15, Math.round(+nilai) || 60));
-  $('geser').value = $('detik').value = pilihWaktu;
+  nilai = Math.min(120, Math.max(15, Math.round(+nilai) || 60));
+  $('geser').value = $('detik').value = nilai;
+  pilihWaktu = $('pakaiWaktu').checked ? nilai : 0;
+  $('isiWaktu').hidden = !pilihWaktu;
   panggil({ a: 'atur', waktu: pilihWaktu }).then(function (h) { if (h.salah) pesan(h.salah); }).catch(function () {}); // hanya agar pemain lain melihatnya; nilai akhir ikut dikirim saat mulai
 }
 $('geser').oninput = function () { pilihWaktu = +this.value; $('detik').value = this.value; };
+$('pakaiWaktu').onchange = function () { aturWaktu($('detik').value); };
 $('geser').onchange = $('detik').onchange = function () { aturWaktu(this.value); };
-$('mulai').onclick = function () { kirim({ a: 'mulai', waktu: pilihWaktu || S.waktu }); };
+$('mulai').onclick = function () { kirim({ a: 'mulai', waktu: pilihWaktu === null ? S.waktu : pilihWaktu }); };
 $('bagikan').onclick = function () {
   var url = AWAL.url + '?room=' + S.kode, teks = 'Ayo main Juragan Rempah! Kode room: ' + S.kode;
   function manual() { $('linkKotak').hidden = false; $('link').value = url; $('link').select(); }

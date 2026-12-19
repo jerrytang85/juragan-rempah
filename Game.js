@@ -13,6 +13,7 @@ var PESANAN = ['1122', '1133', '2222', '1144', '2233', '1333', '2224', '2244', '
 var MUAT = 10, MAKS_PEMAIN = 5, WAKTU_MIN = 15, WAKTU_MAKS = 120;
 // Giliran baru terlihat di HP lawan beberapa detik kemudian (polling), dan langkah di detik terakhir butuh waktu sampai ke server.
 var JEDA_LIHAT = 4000, JEDA_KIRIM = 2000;
+var JEDA_LEWATI = 90000; // tanpa timer (waktu 0), pemain lain boleh melewati yang diam selama ini
 
 function hitung_(teks) {
   var r = [0, 0, 0, 0];
@@ -134,7 +135,7 @@ function langkah_(s, q) {
 function lewati_(s, sekarang) {
   if (sekarang < s.tenggat + JEDA_KIRIM) tolak_('Waktunya belum habis.');
   var p = s.pemain[s.giliran];
-  catat_(s, 'Waktu ' + p.nama + ' habis.');
+  catat_(s, s.waktu ? 'Waktu ' + p.nama + ' habis.' : 'Giliran ' + p.nama + ' dilewati.');
   if (s.buang) for (var c = 0; jumlah_(p.r) > MUAT;) { if (p.r[c]) p.r[c]--; else c++; }
   else istirahat_(p);
   lanjut_(s);
@@ -170,7 +171,7 @@ function tampilan_(s, token, sekarang) {
 }
 
 function simpan_(s, sekarang, gudang) {
-  if (s.fase === 'main' && !s.tenggat) s.tenggat = sekarang + s.waktu * 1000 + JEDA_LIHAT;
+  if (s.fase === 'main' && !s.tenggat) s.tenggat = sekarang + (s.waktu ? s.waktu * 1000 + JEDA_LIHAT : JEDA_LEWATI);
   s.v++;
   s.ubah = sekarang;
   gudang.tulis(s);
@@ -254,12 +255,13 @@ function proses(q, gudang) {
       if (saya < 0) tolak_('Anda bukan pemain di room ini.');
       // Beberapa HP bisa melaporkan waktu habis bersamaan; yang terlambat cukup menerima keadaan terbaru.
       if (q.a === 'lewati' && q.v !== s.v) return tampilan_(s, token, sekarang);
-      if (q.a !== 'atur' && q.v !== s.v) tolak_('Keadaan sudah berubah, coba lagi.'); // juga menahan klik ganda
+      // Di lobi versi tidak dicek: mengubah timer lalu langsung menekan Mulai harus berhasil.
+      if (q.a !== 'atur' && q.a !== 'mulai' && q.v !== s.v) tolak_('Keadaan sudah berubah, coba lagi.'); // juga menahan klik ganda
       if (q.a === 'mulai' || q.a === 'atur') {
         if (s.fase !== 'lobi') tolak_('Permainan sudah dimulai.');
         // Di lobi, pemain pertama adalah pembuat room. Kalau ia keluar, pemain berikutnya menggantikan.
         if (saya !== 0) tolak_('Hanya pembuat room yang bisa melakukan ini.');
-        if (q.waktu !== undefined) s.waktu = bulat_(q.waktu, WAKTU_MIN, WAKTU_MAKS);
+        if (q.waktu !== undefined) s.waktu = q.waktu === 0 ? 0 : bulat_(q.waktu, WAKTU_MIN, WAKTU_MAKS);
         if (q.a === 'mulai') mulai_(s);
       } else {
         if (s.fase !== 'main') tolak_('Permainan tidak sedang berjalan.');
