@@ -136,6 +136,18 @@ function lewati_(s, sekarang) {
   lanjut_(s);
 }
 
+function keluar_(s, i) {
+  var p = s.pemain.splice(i, 1)[0];
+  catat_(s, p.nama + ' keluar dari room.');
+  if (s.fase !== 'main') return;
+  if (s.pemain.length < 2) { s.buang = 0; s.giliran = 0; s.fase = 'selesai'; return; }
+  if (i < s.giliran) s.giliran--;
+  else if (i === s.giliran) {
+    s.buang = 0; // kursinya langsung ditempati pemain berikutnya
+    if (i === s.pemain.length) { s.giliran--; lanjut_(s); } // ia kursi terakhir, jadi putaran habis
+  }
+}
+
 // Yang boleh dilihat satu pemain: tanpa token, urutan dek, atau isi tangan dan poin lawan.
 function tampilan_(s, token, sekarang) {
   var selesai = s.fase === 'selesai';
@@ -171,6 +183,7 @@ function proses(q, gudang) {
       s = { kode: kode, v: 0, fase: 'lobi', pemain: [], giliran: 0, buang: 0, log: [], pasar: [], pesanan: [], emas: 0, perak: 0 };
     } else {
       s = gudang.baca(String(q.kode || '').toUpperCase());
+      if (!s && q.a === 'keluar') return { keluar: true };
       if (!s) tolak_('Room tidak ditemukan atau sudah kedaluwarsa.');
     }
     var saya = s.pemain.map(function (p) { return p.token; }).indexOf(token);
@@ -178,6 +191,16 @@ function proses(q, gudang) {
     if (q.a === 'lihat') {
       if (q.v === s.v) return { sama: true, diam: sekarang - s.ubah };
       return tampilan_(s, token, sekarang);
+    }
+    if (q.a === 'keluar') {
+      // Setelah selesai, daftar pemain dibiarkan supaya yang lain tetap melihat hasilnya.
+      if (saya >= 0 && s.fase !== 'selesai') {
+        keluar_(s, saya);
+        s.v++;
+        s.ubah = sekarang;
+        gudang.tulis(s);
+      }
+      return { keluar: true };
     }
     if (q.a === 'buat' || q.a === 'gabung') {
       if (saya >= 0) return tampilan_(s, token, sekarang);

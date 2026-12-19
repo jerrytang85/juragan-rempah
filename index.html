@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juragan Rempah</title>
-<link rel="preload" as="image" href="pahlawan.jpg">
+<link rel="preload" as="image" href="pahlawan.jpg?v=2">
 <style>
 :root { --laut:#12343b; --dalam:#0b252a; --garis:#2d5a62; --teks:#f3f1e7; --redup:#a9c3c4; --kartu:#f6f3e8; --tinta:#1c2b2d; --aksi:#ffb627;
   --r0:#f4c430; --r1:#c8372d; --r2:#3f8f4f; --r3:#6b4226; }
@@ -47,6 +47,8 @@ body.main { overflow:hidden; background:var(--dalam); }
 .koin { display:inline-grid; place-items:center; min-width:17px; height:17px; border-radius:9px; font-size:.68rem; font-weight:800; color:var(--tinta); background:#f2c230; border:1px solid #0006; }
 .koin.perak { background:#d5dbe0; }
 #samping .tombol { min-height:34px; padding:2px 8px; font-size:.82rem; flex:none; }
+.duo { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+#samping .duo .tombol { padding:2px 0; font-size:.75rem; }
 #papan { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:7px; min-width:0; min-height:0; }
 .baris { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; min-width:0; min-height:0; }
 #dok { grid-template-columns:auto minmax(0,1fr) auto; gap:9px; border-top:2px solid var(--garis); padding-top:6px; }
@@ -60,7 +62,7 @@ button.kartu { transition:translate .12s; } button.kartu:active { translate:0 2p
 .tengah { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
 .tengah .tanda { width:0; height:0; border:calc(var(--k) * .32) solid transparent; border-top-color:var(--j); border-bottom:0; }
 .harga { width:100%; padding:1px 0 2px; font-size:max(9px,calc(var(--k) * .68)); font-weight:700; background:#e6dcc0; }
-.foto { display:block; width:100%; aspect-ratio:1; background:#cfc3a3 url(pahlawan.jpg) calc(var(--x) * 20%) calc(var(--y) * 20%)/600% 600%; }
+.foto { display:block; width:100%; aspect-ratio:1; background:#cfc3a3 url(pahlawan.jpg?v=2) calc(var(--x) * 20%) calc(var(--y) * 20%)/600% 600%; }
 /* Jendela foto menyesuaikan tinggi kartu; wajah ada di sekitar 47% tinggi petak. */
 .jendela { position:relative; flex:1; min-height:0; width:100%; overflow:hidden; container-type:size; }
 .tokoh .foto { --s:max(100cqw,118cqh); position:absolute; width:var(--s); left:calc(50cqw - var(--s) / 2); top:calc(50cqh - var(--s) * .47); }
@@ -77,9 +79,10 @@ button.kartu { transition:translate .12s; } button.kartu:active { translate:0 2p
 .kartu .koin { position:absolute; top:3px; right:3px; padding:0 4px; }
 .bonus { display:flex; gap:2px; align-items:center; font-size:.68rem; font-weight:700; border-radius:5px; padding:1px 3px; background:#f2d98c; }
 .isi { display:flex; flex-wrap:wrap; justify-content:center; gap:3px; }
-.r0 { --w:var(--r0); --g:#b08400; } .r1 { --w:var(--r1); } .r2 { --w:var(--r2); } .r3 { --w:var(--r3); }
+.r0 { --w:var(--r0); } .r1 { --w:var(--r1); } .r2 { --w:var(--r2); } .r3 { --w:var(--r3); }
 .r { display:inline-block; flex:none; width:var(--k); height:var(--k); border-radius:22%; background:var(--w); border:1px solid #0006; box-shadow:inset 0 2px 0 #fff5,inset 0 -2px 0 #0003; }
-.r.kurang { background:transparent; border:2px solid var(--g,var(--w)); box-shadow:none; }
+.r.ada::after { content:'✓'; display:grid; place-items:center; height:100%; font-size:calc(var(--k) * .85); font-weight:900; line-height:1; color:#fff; }
+.r0.ada::after { color:var(--tinta); }
 .bonus .r { width:calc(var(--k) * .7); height:calc(var(--k) * .7); }
 #simpanan { display:flex; flex-direction:column; justify-content:center; gap:5px; font-size:.75rem; }
 #gudang { display:grid; grid-template-columns:repeat(5,calc(var(--k) * 1.25)); gap:3px; }
@@ -141,6 +144,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <div>Pemain yang sudah masuk:<ol id="daftar"></ol></div>
     <p>Permainan tampil mendatar, jadi miringkan HP Anda setelah mulai.</p>
     <button class="tombol" id="mulai">Mulai main</button>
+    <button class="tombol dua" data-keluar>Keluar dari room</button>
   </div>
   <button class="tombol dua" data-aturan>Cara main</button>
 </main>
@@ -151,7 +155,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <p id="kejadian"></p>
     <div id="pemain"></div>
     <button class="tombol" id="lewati" hidden>Lewati</button>
-    <button class="tombol dua" data-aturan>Cara main</button>
+    <div class="duo"><button class="tombol dua" data-aturan>Aturan</button><button class="tombol dua" data-keluar>Keluar</button></div>
   </div>
   <div id="papan">
     <div class="baris" id="pesanan"></div>
@@ -172,18 +176,18 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
   <ul>
     <li><b>Mainkan kartu</b> dari tangan untuk memanen, menukar, atau menaikkan tingkat rempah. Kartu tukar boleh diulang selama rempah cukup.</li>
     <li><b>Ambil kartu dagang</b> dari pasar. Paling kiri gratis. Untuk kartu lain, taruh 1 rempah di setiap kartu di sebelah kirinya. Rempah yang ada di kartu ikut Anda dapatkan.</li>
-    <li><b>Penuhi pesanan</b> dengan rempah yang diminta untuk mendapat poin. Kotak berongga berarti rempah itu belum Anda punya, dan bingkai kuning berarti pesanan bisa dipenuhi. Dua pesanan paling kiri memberi bonus koin: emas 3 poin, perak 1 poin.</li>
+    <li><b>Penuhi pesanan</b> dengan rempah yang diminta untuk mendapat poin. Tanda centang berarti rempah itu sudah Anda punya, dan bingkai kuning berarti pesanan bisa dipenuhi. Dua pesanan paling kiri memberi bonus koin: emas 3 poin, perak 1 poin.</li>
     <li><b>Istirahat</b> untuk mengambil kembali semua kartu yang sudah terpakai.</li>
   </ul>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
-  <p><small>Gambar pahlawan: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
+  <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
 </dialog>
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
 <script src="Game.js"></script>
-<script src="Pahlawan.js"></script>
+<script src="Pahlawan.js?v=2"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxCJe2MZXvEwyIqX-8RsVUP6bPZRq2YCSuYs6R4W3CXm4Ci4ZnmrDrNmqP_ryb6rCZk/exec';
 var AWAL = { room: (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 4), url: location.origin + location.pathname, kartu: KARTU, pesanan: PESANAN };
@@ -203,7 +207,7 @@ if (!token) {
 }
 
 function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-function rempah(c, kurang) { return '<span class="r r' + c + (kurang ? ' kurang' : '') + '" role="img" aria-label="' + NAMA[c] + '" title="' + NAMA[c] + '"></span>'; }
+function rempah(c, ada) { return '<span class="r r' + c + (ada ? ' ada' : '') + '" role="img" aria-label="' + NAMA[c] + (ada ? ', sudah punya' : '') + '" title="' + NAMA[c] + '"></span>'; }
 function deret(r) { return r.map(function (n, c) { return rempah(c).repeat(n); }).join(''); }
 function hitung(t) { var r = [0, 0, 0, 0]; t.split('').forEach(function (c) { r[c - 1]++; }); return r; }
 function cukup(r, b) { return b.every(function (x, c) { return r[c] >= x; }); }
@@ -217,7 +221,7 @@ function isiKartu(id, kaki) {
     (j === 'naik' ? '<span class="tingkat">+' + k[1] + '</span>' : (s[0] ? '<span class="isi">' + deret(hitung(s[0])) + '</span><span class="tanda"></span>' : '') + '<span class="isi">' + deret(hitung(s[1])) + '</span>') + '</span>' + (kaki || '');
 }
 function foto(id, gaya) { return '<span class="foto" style="--x:' + id % 6 + ';--y:' + Math.floor(id / 6) + ';' + (gaya || '') + '"></span>'; }
-function butuh(b, r) { return b.map(function (n, c) { var ada = Math.min(n, r[c]); return rempah(c).repeat(ada) + rempah(c, true).repeat(n - ada); }).join(''); }
+function butuh(b, r) { return b.map(function (n, c) { var ada = Math.min(n, r[c]); return rempah(c, true).repeat(ada) + rempah(c).repeat(n - ada); }).join(''); }
 
 // Meja digambar ulang beberapa kali per langkah, jadi waktu muncul tiap kartu dicatat supaya animasinya tidak terputus.
 var muncul = {};
@@ -249,6 +253,7 @@ function kirim(q) {
 
 function terima(h) {
   if (h.salah) return pesan(h.salah);
+  if (h.keluar) return keDepan();
   if (h.sama) { S.diam = h.diam; return gambarLewati(); }
   if (S && h.kode === S.kode && h.v < S.v) return;
   var baru = !S || S.fase !== h.fase || S.giliran !== h.giliran;
@@ -257,17 +262,23 @@ function terima(h) {
   if (baru && S.fase === 'main' && S.giliran === S.saya && navigator.vibrate) navigator.vibrate(150);
 }
 
+// Jawaban yang datang setelah pemain keluar atau pindah room diabaikan.
+function lihat() {
+  var kode = S.kode;
+  return panggil({ a: 'lihat' }).then(function (h) { if (!sibuk && S && S.kode === kode) terima(h); }).catch(function () {});
+}
+
 // Polling berhenti saat halaman tidak terlihat dan setelah permainan selesai.
 function jadwal() {
   clearTimeout(timer);
   if (!S || S.fase === 'selesai' || document.hidden) return;
   timer = setTimeout(function () {
     if (sibuk) return;
-    panggil({ a: 'lihat' }).then(function (h) { if (!sibuk) terima(h); }).catch(function () {}).then(function () { if (!sibuk) jadwal(); });
+    lihat().then(function () { if (!sibuk) jadwal(); });
   }, S.fase === 'main' && S.giliran === S.saya ? 8000 : 2500);
 }
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden && S && !sibuk) panggil({ a: 'lihat' }).then(terima).catch(function () {}).then(jadwal);
+  if (!document.hidden && S && !sibuk) lihat().then(jadwal);
 });
 
 function gambarLewati() { $('lewati').hidden = !(S.fase === 'main' && S.giliran !== S.saya && S.diam > 90000); }
@@ -406,13 +417,32 @@ $('meja').addEventListener('click', function (e) {
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
 $('lewati').onclick = function () { kirim({ a: 'lewati' }); };
 
+function keDepan() {
+  if ($('hasil').open) $('hasil').close();
+  S = null; hasilTampil = false; clearTimeout(timer); simpanan.taruh('jr_room', '');
+  document.body.classList.remove('main'); document.title = 'Juragan Rempah';
+  $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('linkKotak').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = '';
+}
+
+function tanyaKeluar() {
+  if (S.fase === 'selesai') return keDepan();
+  $('aksi').dataset.info = 1; // tidak ditutup otomatis saat giliran berganti
+  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
+    '</p><div class="kaki"><button class="tombol dua" data-x="batal">Batal</button><button class="tombol" data-x="ok">Keluar</button></div>');
+  $('aksi').onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    $('aksi').close(); if (b.dataset.x === 'ok') kirim({ a: 'keluar' });
+  };
+  $('aksi').oncancel = null;
+}
+
 function tampilHasil() {
   hasilTampil = true;
   var urut = S.pemain.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p.skor - a.p.skor || b.i - a.i; });
   $('hasil').innerHTML = '<h2>' + (urut[0].i === S.saya ? 'Anda menang!' : esc(urut[0].p.nama) + ' menang!') + '</h2><ol>' + urut.map(function (x) { return '<li>' + esc(x.p.nama) + ': <b>' + x.p.skor + ' poin</b></li>'; }).join('') +
     '</ol><div class="kaki"><button class="tombol dua" id="tutupHasil">Lihat meja</button><button class="tombol" id="mainLagi">Main lagi</button></div>';
   $('tutupHasil').onclick = function () { $('hasil').close(); };
-  $('mainLagi').onclick = function () { $('hasil').close(); S = null; hasilTampil = false; document.body.classList.remove('main'); $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = ''; };
+  $('mainLagi').onclick = keDepan;
   $('hasil').showModal();
 }
 
@@ -432,6 +462,7 @@ $('bagikan').onclick = function () {
   if (navigator.share) navigator.share({ text: teks, url: url }).catch(function (e) { if (e.name !== 'AbortError') manual(); });
   else manual();
 };
+document.querySelectorAll('[data-keluar]').forEach(function (b) { b.onclick = tanyaKeluar; });
 document.querySelectorAll('[data-aturan]').forEach(function (b) { b.onclick = function () { $('aturan').showModal(); }; });
 
 $('kipas').innerHTML = [1, 3, 4, 2, 0].map(function (id, i) { return foto(id, '--i:' + (i - 2)); }).join('');
