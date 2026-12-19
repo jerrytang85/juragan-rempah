@@ -1,0 +1,214 @@
+// Aturan Juragan Rempah. Tanpa API Google, supaya bisa diuji dengan Node (test/cek.js).
+// Rempah: 1 Kunyit, 2 Pala, 3 Kapulaga, 4 Cengkih. Di state disimpan sebagai jumlah [k,p,kap,c].
+// Kartu dagang: ">12" = hasilkan, "11>3" = tukar (boleh berulang), "^2" = naikkan tingkat 2 kali.
+var KARTU = ['>11', '^2', // dua kartu awal setiap pemain
+  '>111', '>1111', '>12', '>3', '>112', '>4', '>13', '>22', '^3',
+  '11>22', '11>3', '11>4', '111>4', '111>33', '111>222', '1111>34', '2>111', '2>13',
+  '22>1113', '22>34', '22>114', '222>44', '222>334', '222>1133', '3>22', '3>112', '3>1122', '3>14',
+  '33>44', '33>1124', '33>2224', '333>444', '4>33', '4>1113', '4>223', '4>1122', '44>2333', '44>1334',
+  '12>4', '112>34', '13>222', '23>44', '14>333'];
+var PESANAN = ['1122', '1133', '2222', '1144', '2233', '1333', '2224', '2244', '3333', '1344', '3344', '2444', '4444',
+  '11222', '11133', '22233', '22333', '11444', '22244', '33344', '33444', '22444', '33333', '44444',
+  '1123', '1234', '1124', '1334', '2234', '2344', '11234', '12234', '12334', '12344', '112233', '223344'];
+var MUAT = 10, MAKS_PEMAIN = 5, JEDA_LEWATI = 90000;
+
+function hitung_(teks) {
+  var r = [0, 0, 0, 0];
+  teks.split('').forEach(function (c) { r[c - 1]++; });
+  return r;
+}
+function jumlah_(r) { return r[0] + r[1] + r[2] + r[3]; }
+function poinPesanan_(id) {
+  var r = hitung_(PESANAN[id]), jenis = r.filter(Boolean).length;
+  return r[0] + 2 * r[1] + 3 * r[2] + 4 * r[3] + Math.max(0, jenis - 2);
+}
+function skor_(p) {
+  return p.poin.reduce(function (t, id) { return t + poinPesanan_(id); }, 0) + 3 * p.emas + p.perak + p.r[1] + p.r[2] + p.r[3];
+}
+function kocok_(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+    a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function tolak_(pesan) { var e = new Error(pesan); e.aturan = true; throw e; }
+function bulat_(n, min, maks) {
+  if (typeof n !== 'number' || n % 1 !== 0 || n < min || n > maks) tolak_('Pilihan tidak sah.');
+  return n;
+}
+function bayar_(r, biaya) {
+  for (var i = 0; i < 4; i++) if (r[i] < biaya[i]) tolak_('Rempah Anda tidak cukup.');
+  for (i = 0; i < 4; i++) r[i] -= biaya[i];
+}
+function terima_(r, isi) { for (var i = 0; i < 4; i++) r[i] += isi[i]; }
+function catat_(s, teks) { s.log.unshift(teks); s.log.length = Math.min(s.log.length, 8); }
+
+function mulai_(s) {
+  var n = s.pemain.length;
+  if (n < 2) tolak_('Minimal 2 pemain.');
+  kocok_(s.pemain);
+  s.pemain.forEach(function (p, i) { p.r = i === 0 ? [3, 0, 0, 0] : i < 3 ? [4, 0, 0, 0] : [3, 1, 0, 0]; });
+  s.dek = kocok_(KARTU.map(function (_, i) { return i; }).slice(2));
+  s.dekPesanan = kocok_(PESANAN.map(function (_, i) { return i; }));
+  s.pasar = s.dek.splice(0, 6).map(function (id) { return { id: id, r: [0, 0, 0, 0] }; });
+  s.pesanan = s.dekPesanan.splice(0, 5);
+  s.emas = s.perak = 2 * n;
+  s.target = n <= 3 ? 6 : 5;
+  s.giliran = 0;
+  s.fase = 'main';
+  catat_(s, 'Permainan dimulai. ' + s.pemain[0].nama + ' jalan pertama.');
+}
+
+function lanjut_(s) {
+  s.buang = 0;
+  s.giliran = (s.giliran + 1) % s.pemain.length;
+  if (s.giliran === 0 && s.akhir) { s.fase = 'selesai'; catat_(s, 'Permainan selesai.'); }
+}
+
+function istirahat_(p) { p.tangan = p.tangan.concat(p.pakai); p.pakai = []; }
+
+function langkah_(s, q) {
+  var p = s.pemain[s.giliran], i, n;
+  if (s.buang && q.a !== 'buang') tolak_('Buang kelebihan rempah dulu.');
+  if (q.a === 'buang') {
+    if (!s.buang) tolak_('Tidak ada yang perlu dibuang.');
+    if (!Array.isArray(q.pilih) || q.pilih.length !== s.buang) tolak_('Pilih ' + s.buang + ' rempah.');
+    q.pilih.forEach(function (c) { bayar_(p.r, hitung_(String(bulat_(c, 0, 3) + 1))); });
+    return lanjut_(s);
+  }
+  if (q.a === 'main') {
+    i = bulat_(q.i, 0, p.tangan.length - 1);
+    var kartu = KARTU[p.tangan[i]];
+    if (kartu[0] === '^') {
+      if (!Array.isArray(q.pilih) || !q.pilih.length || q.pilih.length > +kartu[1]) tolak_('Pilih rempah yang dinaikkan.');
+      q.pilih.forEach(function (c) {
+        bayar_(p.r, hitung_(String(bulat_(c, 0, 2) + 1)));
+        p.r[c + 1]++;
+      });
+    } else {
+      var sisi = kartu.split('>');
+      n = sisi[0] ? bulat_(q.n, 1, 50) : 1;
+      bayar_(p.r, hitung_(sisi[0]).map(function (x) { return x * n; }));
+      terima_(p.r, hitung_(sisi[1]).map(function (x) { return x * n; }));
+    }
+    p.pakai.push(p.tangan.splice(i, 1)[0]);
+    catat_(s, p.nama + (kartu[0] === '>' ? ' memanen rempah.' : kartu[0] === '^' ? ' menaikkan mutu rempah.' : ' menukar rempah' + (n > 1 ? ' ' + n + ' kali.' : '.')));
+  } else if (q.a === 'ambil') {
+    i = bulat_(q.i, 0, s.pasar.length - 1);
+    if (!Array.isArray(q.pilih) || q.pilih.length !== i) tolak_('Pilih ' + i + ' rempah untuk membayar.');
+    q.pilih.forEach(function (c, k) {
+      bayar_(p.r, hitung_(String(bulat_(c, 0, 3) + 1)));
+      s.pasar[k].r[c]++;
+    });
+    var x = s.pasar.splice(i, 1)[0];
+    terima_(p.r, x.r);
+    p.tangan.push(x.id);
+    if (s.dek.length) s.pasar.push({ id: s.dek.shift(), r: [0, 0, 0, 0] });
+    catat_(s, p.nama + ' mengambil kartu dagang.');
+  } else if (q.a === 'istirahat') {
+    istirahat_(p);
+    catat_(s, p.nama + ' beristirahat.');
+  } else if (q.a === 'penuhi') {
+    i = bulat_(q.i, 0, s.pesanan.length - 1);
+    bayar_(p.r, hitung_(PESANAN[s.pesanan[i]]));
+    var id = s.pesanan.splice(i, 1)[0];
+    p.poin.push(id);
+    if (s.dekPesanan.length) s.pesanan.push(s.dekPesanan.shift());
+    // Emas di pesanan pertama, perak di kedua; saat emas habis, perak pindah ke pertama.
+    if (i === 0 && s.emas) { s.emas--; p.emas++; }
+    else if (s.perak && i === (s.emasHabis ? 0 : 1)) { s.perak--; p.perak++; }
+    if (!s.emas) s.emasHabis = true;
+    catat_(s, p.nama + ' memenuhi pesanan ' + poinPesanan_(id) + ' poin.');
+    if (p.poin.length >= s.target && !s.akhir) { s.akhir = true; catat_(s, 'Putaran terakhir!'); }
+  } else tolak_('Perintah tidak dikenal.');
+
+  s.buang = Math.max(0, jumlah_(p.r) - MUAT);
+  if (!s.buang) lanjut_(s);
+}
+
+function lewati_(s, sekarang) {
+  if (sekarang - s.ubah < JEDA_LEWATI) tolak_('Belum bisa dilewati.');
+  var p = s.pemain[s.giliran];
+  catat_(s, 'Giliran ' + p.nama + ' dilewati.');
+  if (s.buang) for (var c = 0; jumlah_(p.r) > MUAT;) { if (p.r[c]) p.r[c]--; else c++; }
+  else istirahat_(p);
+  lanjut_(s);
+}
+
+// Yang boleh dilihat satu pemain: tanpa token, urutan dek, atau isi tangan dan poin lawan.
+function tampilan_(s, token, sekarang) {
+  var selesai = s.fase === 'selesai';
+  return {
+    kode: s.kode, v: s.v, fase: s.fase, giliran: s.giliran, buang: s.buang, target: s.target, akhir: !!s.akhir, log: s.log,
+    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, diam: sekarang - s.ubah,
+    saya: s.pemain.map(function (p) { return p.token; }).indexOf(token),
+    pemain: s.pemain.map(function (p) {
+      var milik = p.token === token;
+      return {
+        nama: p.nama, r: p.r, emas: p.emas, perak: p.perak, nTangan: p.tangan.length, nPakai: p.pakai.length, nPoin: p.poin.length,
+        tangan: milik ? p.tangan : null, pakai: milik ? p.pakai : null, skor: milik || selesai ? skor_(p) : null
+      };
+    })
+  };
+}
+
+// gudang: { baca(kode) -> state|null, tulis(state), sekarang() }. Pemanggil wajib mengunci selain untuk 'lihat'.
+function proses(q, gudang) {
+  try {
+    q = q || {};
+    var token = String(q.token || ''), sekarang = gudang.sekarang(), s;
+    if (!/^[\w-]{16,64}$/.test(token)) tolak_('Sesi tidak sah. Muat ulang halaman.');
+    var nama = String(q.nama || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+
+    if (q.a === 'buat') {
+      if (!nama) tolak_('Isi nama dulu.');
+      var kode;
+      do {
+        kode = '';
+        for (var k = 0; k < 4; k++) kode += 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)];
+      } while (gudang.baca(kode));
+      s = { kode: kode, v: 0, fase: 'lobi', pemain: [], giliran: 0, buang: 0, log: [], pasar: [], pesanan: [], emas: 0, perak: 0 };
+    } else {
+      s = gudang.baca(String(q.kode || '').toUpperCase());
+      if (!s) tolak_('Room tidak ditemukan atau sudah kedaluwarsa.');
+    }
+    var saya = s.pemain.map(function (p) { return p.token; }).indexOf(token);
+
+    if (q.a === 'lihat') {
+      if (q.v === s.v) return { sama: true, diam: sekarang - s.ubah };
+      return tampilan_(s, token, sekarang);
+    }
+    if (q.a === 'buat' || q.a === 'gabung') {
+      if (saya >= 0) return tampilan_(s, token, sekarang);
+      if (!nama) tolak_('Isi nama dulu.');
+      if (s.fase !== 'lobi') tolak_('Permainan di room ini sudah dimulai.');
+      if (s.pemain.length >= MAKS_PEMAIN) tolak_('Room sudah penuh.');
+      if (s.pemain.some(function (p) { return p.nama.toLowerCase() === nama.toLowerCase(); })) tolak_('Nama itu sudah dipakai di room ini.');
+      s.pemain.push({ nama: nama, token: token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0 });
+    } else {
+      if (saya < 0) tolak_('Anda bukan pemain di room ini.');
+      if (q.v !== s.v) tolak_('Keadaan sudah berubah, coba lagi.'); // juga menahan klik ganda
+      if (q.a === 'mulai') {
+        if (s.fase !== 'lobi') tolak_('Permainan sudah dimulai.');
+        mulai_(s);
+      } else {
+        if (s.fase !== 'main') tolak_('Permainan tidak sedang berjalan.');
+        if (q.a === 'lewati') lewati_(s, sekarang);
+        else {
+          if (saya !== s.giliran) tolak_('Bukan giliran Anda.');
+          langkah_(s, q);
+        }
+      }
+    }
+    s.v++;
+    s.ubah = sekarang;
+    gudang.tulis(s);
+    return tampilan_(s, token, sekarang);
+  } catch (e) {
+    if (!e.aturan) throw e;
+    return { salah: e.message };
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { proses: proses, KARTU: KARTU, PESANAN: PESANAN, hitung_: hitung_, jumlah_: jumlah_, poinPesanan_: poinPesanan_ };
