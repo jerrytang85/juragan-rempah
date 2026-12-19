@@ -1,0 +1,125 @@
+// Otak bot dan petunjuk mode latihan. Hanya memakai yang boleh dilihat pemain itu (hasil tampilan_ di Game.js), jadi bot tidak mengintip.
+// Cara berpikir: mencoba rangkaian langkahnya sendiri beberapa giliran ke depan dan menyimpan yang paling menjanjikan (beam search).
+// shortcut: langkah lawan tidak diramalkan, cukup diwakili SABAR; ramalkan kalau bot terasa terlalu mudah.
+if (typeof require !== 'undefined') { var aturan = require('./Game.js'), KARTU = aturan.KARTU, PESANAN = aturan.PESANAN, hitung_ = aturan.hitung_, jumlah_ = aturan.jumlah_, poinPesanan_ = aturan.poinPesanan_; }
+var SABAR = 0.9; // poin yang baru didapat satu giliran kemudian dihargai 90%
+var KUAT_BOT = [12, 4], KUAT_PETUNJUK = [60, 9]; // [banyak rangkaian yang disimpan, giliran ke depan]
+var ISI = KARTU.map(function (k) { return k[0] === '^' ? { naik: +k[1] } : { beri: hitung_(k.split('>')[0]), dapat: hitung_(k.split('>')[1]) }; });
+var MINTA = PESANAN.map(hitung_);
+
+function bisaBayar_(r, b) { return r[0] >= b[0] && r[1] >= b[1] && r[2] >= b[2] && r[3] >= b[3]; }
+function termurah_(r, n) {
+  var o = []; r = r.slice();
+  while (o.length < n) { var c = r.findIndex(Boolean); r[c]--; o.push(c); }
+  return o;
+}
+function tanpa_(r, pilih) { r = r.slice(); pilih.forEach(function (c) { r[c]--; }); return r; }
+
+// Seberapa dekat isi gudang dengan pesanan yang masih ada.
+function peluang_(r, pesanan) {
+  var baik = 0;
+  pesanan.forEach(function (o) {
+    var kurang = 0, b = MINTA[o.id];
+    for (var c = 0; c < 4; c++) kurang += Math.max(0, b[c] - r[c]) * (c + 1);
+    baik = Math.max(baik, o.poin * Math.pow(0.86, kurang));
+  });
+  return baik + 0.15 * (r[1] + 2 * r[2] + 3 * r[3]);
+}
+
+function langkahKartu_(r, id) {
+  var k = ISI[id], hasil = [];
+  if (k.naik) {
+    var ada = {};
+    (function coba(x, pilih) {
+      if (pilih.length) { var kunci = x.join(); if (ada[kunci]) return; ada[kunci] = 1; hasil.push({ r: x, pilih: pilih }); }
+      if (pilih.length < k.naik) for (var c = 0; c < 3; c++) if (x[c]) { var y = x.slice(); y[c]--; y[c + 1]++; coba(y, pilih.concat(c)); }
+    })(r, []);
+    return hasil;
+  }
+  // Semua ulangan dibayar di awal, jadi hasil tukaran tidak bisa dipakai membayar ulangan berikutnya.
+  for (var n = 1, x = r; bisaBayar_(r, k.beri.map(function (m) { return m * n; })) && n < 9; n++) {
+    x = x.map(function (m, c) { return m - k.beri[c] + k.dapat[c]; });
+    hasil.push({ r: x, n: n });
+    if (!jumlah_(k.beri)) break;
+  }
+  return hasil;
+}
+
+// Semua langkah dari satu keadaan. Keadaan: { r, tangan, pakai, pesanan: [{id, poin}], pasar: [{id, r}] }
+function cabang_(s, ke) {
+  var o = [];
+  function tambah(q, ubah) {
+    var t = { r: s.r, tangan: s.tangan, pakai: s.pakai, pesanan: s.pesanan, pasar: s.pasar, dapat: 0 };
+    for (var k in ubah) t[k] = ubah[k];
+    var lebih = jumlah_(t.r) - 10;
+    if (lebih > 0) { t.r = tanpa_(t.r, termurah_(t.r, lebih)); q.buang = lebih; }
+    o.push({ q: q, s: t });
+  }
+  s.pesanan.forEach(function (p, i) {
+    if (bisaBayar_(s.r, MINTA[p.id])) tambah({ a: 'penuhi', i: i, id: p.id, poin: p.poin }, { r: s.r.map(function (x, c) { return x - MINTA[p.id][c]; }), pesanan: s.pesanan.filter(function (x) { return x !== p; }), dapat: p.poin });
+  });
+  s.tangan.forEach(function (id, i) {
+    var sisa = s.tangan.filter(function (x) { return x !== id; }), pakai = s.pakai.concat(id);
+    langkahKartu_(s.r, id).forEach(function (h) { tambah({ a: 'main', i: i, id: id, n: h.n, pilih: h.pilih }, { r: h.r, tangan: sisa, pakai: pakai }); });
+  });
+  if (s.pakai.length) tambah({ a: 'istirahat', n: s.pakai.length }, { tangan: s.tangan.concat(s.pakai), pakai: [] });
+  // Pasar cepat berubah, jadi hanya dihitung untuk giliran ini dan berikutnya.
+  if (ke < 2) s.pasar.forEach(function (x, i) {
+    if (jumlah_(s.r) < i) return;
+    var pilih = termurah_(s.r, i);
+    tambah({ a: 'ambil', i: i, id: x.id, pilih: pilih }, { r: tanpa_(s.r, pilih).map(function (m, c) { return m + x.r[c]; }), tangan: s.tangan.concat(x.id), pasar: s.pasar.filter(function (y) { return y !== x; }) });
+  });
+  return o;
+}
+
+// Mengembalikan pilihan terbaik untuk tiap langkah pertama, terurut: [{ q, nilai, rencana: [q, ...] }]
+function pikir(v, lebar, dalam) {
+  var p = v.pemain[v.saya], target = v.target, bonus = function (i) { return i === 0 && v.emas ? 3 : v.perak && i === (v.emasHabis ? 0 : 1) ? 1 : 0; };
+  var sisa = Math.min.apply(null, v.pemain.map(function (x) { return target - x.nPoin; })), punya = p.tangan.length + p.pakai.length;
+  if (v.akhir) dalam = 1; else dalam = Math.min(dalam, 2 + sisa * 4);
+  // Kartu tambahan berharga di awal permainan, karena dipakai berulang kali.
+  var hargaKartu = v.akhir ? 0 : Math.max(0, 7 - punya) * 0.55 * Math.min(1, sisa / target + 0.1);
+  var awal = { r: p.r, tangan: p.tangan, pakai: p.pakai, pesanan: v.pesanan.map(function (id, i) { return { id: id, poin: poinPesanan_(id) + bonus(i) }; }), pasar: v.pasar };
+  var barisan = [{ s: awal, poin: 0, akar: null, rencana: [] }], akar = [];
+  for (var t = 0; t < dalam; t++) {
+    var berikut = {}, pot = Math.pow(SABAR, t);
+    barisan.forEach(function (b) {
+      cabang_(b.s, t).forEach(function (c) {
+        var ambil = c.q.a === 'ambil' ? hargaKartu * mutu_(c.q.id) : 0;
+        var poin = b.poin + pot * (c.s.dapat + ambil), a = b.akar || { q: c.q, nilai: -1e9, rencana: [] };
+        if (!b.akar) akar.push(a);
+        var akhir = v.akhir ? c.s.r[1] + c.s.r[2] + c.s.r[3] : pot * SABAR * peluang_(c.s.r, c.s.pesanan) * 0.75 + 0.06 * c.s.tangan.length;
+        var n = { s: c.s, poin: poin, nilai: poin + akhir, akar: a, rencana: b.rencana.concat(c.q) };
+        // Langkah pertama yang sama tetap dibedakan, supaya setiap pilihan punya kesempatan dinilai.
+        var kunci = n.s.r.join() + '|' + n.s.tangan.slice().sort().join() + '|' + n.s.pesanan.length + '|' + n.s.pasar.length;
+        if (!berikut[kunci] || berikut[kunci].nilai < n.nilai) berikut[kunci] = n;
+      });
+    });
+    barisan = Object.keys(berikut).map(function (k) { return berikut[k]; }).sort(function (x, y) { return y.nilai - x.nilai; }).slice(0, lebar);
+    if (!barisan.length) break;
+    if (t === dalam - 1 || t === 0) barisan.forEach(function (n) { var x = n.nilai - (t === dalam - 1 ? 0 : 100); if (x > n.akar.nilai) { n.akar.nilai = x; n.akar.rencana = n.rencana; } });
+  }
+  return akar.sort(function (x, y) { return y.nilai - x.nilai; });
+}
+function mutu_(id) {
+  var k = ISI[id]; if (k.naik) return 1.1;
+  var nilai = k.dapat.reduce(function (t, x, c) { return t + x * (c + 1); }, 0) - k.beri.reduce(function (t, x, c) { return t + x * (c + 1); }, 0);
+  return nilai / 2.6;
+}
+
+function buangTerbaik(v) {
+  var p = v.pemain[v.saya], pesanan = v.pesanan.map(function (id) { return { id: id, poin: poinPesanan_(id) }; }), baik = null;
+  (function coba(r, pilih, dari) {
+    if (pilih.length === v.buang) { var n = v.akhir ? r[1] + r[2] + r[3] : peluang_(r, pesanan); if (!baik || n > baik.n) baik = { n: n, pilih: pilih }; return; }
+    for (var c = dari; c < 4; c++) if (r[c]) coba(tanpa_(r, [c]), pilih.concat(c), c);
+  })(p.r, [], 0);
+  return { a: 'buang', pilih: baik.pilih };
+}
+
+// Perintah siap kirim untuk proses() di Game.js.
+function langkahBot(v, kuat) {
+  if (v.buang) return buangTerbaik(v);
+  var q = pikir(v, kuat[0], kuat[1])[0];
+  return q ? q.q : { a: 'istirahat' };
+}
+if (typeof module !== 'undefined') module.exports = { langkahBot: langkahBot, KUAT_BOT: KUAT_BOT, KUAT_PETUNJUK: KUAT_PETUNJUK };

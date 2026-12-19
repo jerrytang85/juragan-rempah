@@ -32,11 +32,11 @@ input { width:100%; min-height:46px; padding:8px 12px; border:1px solid var(--ga
 @supports (height:100dvh) { :root { --H:min(100dvh,680px); } }
 body { --kubus:clamp(12px,min(var(--W) / 42,var(--H) / 19),27px); --k:var(--kubus); }
 body.main { overflow:hidden; background:var(--dalam); }
-#meja { width:var(--W); height:var(--H); margin:0 auto; padding:6px; display:grid; grid-template-columns:18% minmax(0,1fr); gap:8px; background:var(--laut); user-select:none; -webkit-user-select:none; }
+#meja { position:relative; width:var(--W); height:var(--H); margin:0 auto; padding:6px; display:grid; grid-template-columns:18% minmax(0,1fr); gap:8px; background:var(--laut); user-select:none; -webkit-user-select:none; }
 #samping { display:flex; flex-direction:column; gap:5px; min-height:0; }
 #atur { border:1px solid var(--garis); border-radius:10px; padding:4px 12px; }
-#saklar { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
-#pakaiWaktu { width:24px; min-height:24px; height:24px; margin:0; flex:none; accent-color:var(--aksi); }
+.saklar { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+#pakaiWaktu, #pakaiRonde { width:24px; min-height:24px; height:24px; margin:0; flex:none; accent-color:var(--aksi); }
 #isiWaktu { display:flex; align-items:center; gap:10px; padding-bottom:8px; }
 #geser { flex:1; min-width:0; padding:0; border:0; background:none; accent-color:var(--aksi); }
 #detik { width:76px; }
@@ -61,6 +61,7 @@ body.main { overflow:hidden; background:var(--dalam); }
 .tombol.nyala { background:#2c6b3c; border-color:#2c6b3c; color:#fff; }
 .duo { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
 #samping .kata { display:none; } #samping .duo small { font-size:.65rem; white-space:nowrap; }
+#samping .tiga { grid-template-columns:1fr 1fr 1.7fr; }
 #samping .duo .tombol { padding:2px 0; font-size:.75rem; }
 #papan { display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:7px; min-width:0; min-height:0; }
 .baris { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; min-width:0; min-height:0; }
@@ -68,8 +69,14 @@ body.main { overflow:hidden; background:var(--dalam); }
 .kartu { position:relative; min-width:0; min-height:0; overflow:hidden; padding:0; border:2px solid #fffaf0; border-radius:8px; background:var(--kartu) radial-gradient(circle at 50% 50%,#c9a95a3a 0 1.5px,transparent 2px) 0 0/9px 9px; color:var(--tinta); display:flex; flex-direction:column; align-items:center; justify-content:space-between; line-height:1.1; box-shadow:0 2px 5px #0008; --k:calc(var(--kubus) * .84); }
 button.kartu { transition:translate .12s; } button.kartu:active { translate:0 2px; }
 .kartu.baru { animation:bagi .45s ease-out backwards; }
+.kartu.pindah { animation:pindah .45s cubic-bezier(.4,0,.2,1) backwards; }
+@keyframes pindah { from { transform:translateX(calc(var(--d) * (100% + 6px))); } }
+.datang { animation:datang .25s ease-out backwards; }
+@keyframes datang { from { opacity:0; transform:scale(.3); } }
+#terbang { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:3; }
+#terbang > * { will-change:transform,opacity; }
 @keyframes bagi { from { opacity:0; transform:translateX(-60px) rotateY(80deg); } }
-@media (prefers-reduced-motion:reduce) { .kartu.baru { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .kartu.baru, .kartu.pindah, .datang { animation:none; } }
 .pita { width:100%; padding:2px 3px; font-size:max(9px,calc(var(--k) * .72)); font-weight:700; color:#fff; background:var(--j); }
 .panen { --j:#2c6b3c; } .tukar { --j:#23508a; } .naik { --j:#74358a; }
 .tengah { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
@@ -121,6 +128,11 @@ dialog::backdrop { background:#000a; }
 .rinci .isi { justify-content:flex-start; --k:24px; } .rinci p { margin:0 0 8px; }
 #kipas { display:flex; justify-content:center; height:112px; }
 #kipas .foto { width:84px; height:104px; aspect-ratio:auto; background-size:auto 600%; border:3px solid #fffaf0; border-radius:8px; margin:0 -11px; box-shadow:0 3px 8px #0008; rotate:calc(var(--i) * 7deg); translate:0 calc(var(--i) * var(--i) * 3px); }
+dialog input { background:#fff; }
+body.latihan .obrolan { display:none; }
+.saran { box-shadow:0 0 0 4px #35c759, 0 0 16px 4px #35c759 !important; }
+#tangan .kartu.saran { box-shadow:inset 0 0 0 4px #35c759 !important; }
+.sebaris .isi { display:inline-flex; vertical-align:middle; --k:17px; } .sebaris li { padding:2px 0; } .sebaris ol { margin:0 0 10px; padding-left:22px; }
 dialog h2 { font-size:1.15rem; margin:0 0 6px; }
 dialog p { margin:0 0 10px; }
 .pilih { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0; }
@@ -153,6 +165,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <label>Kode room dari teman <input id="kode" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
     <button class="tombol" id="gabung">Gabung room</button>
     <button class="tombol dua" id="buat">Buat room baru</button>
+    <button class="tombol dua" id="latihan">Mode latihan</button>
   </div>
   <div id="lobi" hidden style="display:grid;gap:14px">
     <div>Kode room<div class="kode" id="kodeRoom"></div></div>
@@ -161,25 +174,30 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <div>Pemain yang sudah masuk:<ol id="daftar"></ol></div>
     <p>Permainan tampil mendatar, jadi miringkan HP Anda setelah mulai.</p>
     <div id="atur">
-      <label id="saklar"><input type="checkbox" id="pakaiWaktu" checked> Batasi waktu tiap giliran</label>
+      <label class="saklar"><input type="checkbox" id="pakaiWaktu" checked> Batasi waktu tiap giliran</label>
       <div id="isiWaktu"><input type="range" id="geser" min="15" max="120" value="60" aria-label="Geser waktu per giliran, 15 sampai 120 detik"><input type="number" id="detik" min="15" max="120" value="60" inputmode="numeric" aria-label="Detik per giliran, 15 sampai 120"> detik</div>
+      <label class="saklar"><input type="checkbox" id="pakaiRonde" checked> Hitung skor antar ronde</label>
     </div>
     <p id="infoWaktu"></p>
     <button class="tombol" id="mulai">Mulai main</button>
     <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
+    <button class="tombol dua" data-efek></button>
     <button class="tombol dua" data-keluar>Keluar dari room</button>
   </div>
   <button class="tombol dua" data-aturan>Cara main</button>
 </main>
 
 <main id="meja" hidden>
+  <div id="terbang" aria-hidden="true" inert></div>
   <div id="samping">
     <div id="status"><b id="teksStatus" aria-live="polite"></b><span id="waktu" role="timer"></span></div>
     <p id="kejadian"></p>
     <div id="pemain"></div>
     <button class="tombol" id="lewati" hidden>Lewati</button>
-    <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
-    <div class="duo"><button class="tombol dua" data-aturan>Aturan</button><button class="tombol dua" data-keluar>Keluar</button></div>
+    <button class="tombol" id="petunjuk" hidden>💡 Petunjuk</button>
+    <button class="tombol" id="lagi" hidden>Main lagi</button>
+    <div class="duo obrolan"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
+    <div class="duo tiga"><button class="tombol dua" data-efek></button><button class="tombol dua" data-aturan aria-label="Cara main">?</button><button class="tombol dua" data-keluar>Keluar</button></div>
   </div>
   <div id="papan">
     <div class="baris" id="pesanan"></div>
@@ -204,6 +222,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <li><b>Istirahat</b> untuk mengambil kembali semua kartu yang sudah terpakai.</li>
   </ul>
   <p style="margin-top:10px">Pembuat room bisa membatasi waktu tiap giliran. Kalau waktu habis, Anda otomatis beristirahat dan giliran berpindah. Tanpa batas waktu, pemain yang diam lebih dari 90 detik bisa dilewati pemain lain.</p>
+  <p style="margin-top:10px">Kartu yang dimainkan lawan terlihat sebentar di atas tumpukan Pasar. Tombol 🔔 menyalakan atau mematikan efek suara di HP Anda saja.</p>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
   <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
@@ -215,6 +234,9 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 <script src="Game.js"></script>
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=3"></script>
+<script src="Efek.js?v=1"></script>
+<script src="Bot.js?v=1"></script>
+<script src="Latihan.js?v=1"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxCJe2MZXvEwyIqX-8RsVUP6bPZRq2YCSuYs6R4W3CXm4Ci4ZnmrDrNmqP_ryb6rCZk/exec';
 var AWAL = { room: (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 4), url: location.origin + location.pathname, kartu: KARTU, pesanan: PESANAN };
@@ -250,11 +272,13 @@ function isiKartu(id, kaki) {
 function foto(id, gaya) { return '<span class="foto" style="--x:' + id % 6 + ';--y:' + Math.floor(id / 6) + ';' + (gaya || '') + '"></span>'; }
 function butuh(b, r) { return b.map(function (n, c) { var ada = Math.min(n, r[c]); return rempah(c, true).repeat(ada) + rempah(c).repeat(n - ada); }).join(''); }
 
-// Meja digambar ulang beberapa kali per langkah, jadi waktu muncul tiap kartu dicatat supaya animasinya tidak terputus.
-var muncul = {};
-function baru(kunci) {
-  var umur = Date.now() - (muncul[kunci] = muncul[kunci] || Date.now());
-  return umur < 450 ? { kelas: ' baru', gaya: 'animation-delay:-' + umur + 'ms' } : { kelas: '', gaya: '' };
+// Hanya menulis ulang kalau isinya berubah (posisi animasi tidak dihitung), supaya animasi dan geseran tidak terputus.
+var isiLama = {};
+function isi(id, html) {
+  var inti = html.replace(/animation-delay:[^";]*/g, '');
+  if (isiLama[id] === inti) return;
+  isiLama[id] = inti;
+  $(id).innerHTML = html;
 }
 
 var waktuPesan;
@@ -263,6 +287,7 @@ function pesan(t) { $('pesan').textContent = t; $('pesan').hidden = false; clear
 function panggil(q) {
   q.token = token;
   if (S) { q.kode = S.kode; if (q.v === undefined) q.v = S.v; }
+  if (latihan) return Promise.resolve(prosesLatihan(q)); // permainan latihan ada di HP ini, bukan di server
   return fetch(API, { method: 'POST', body: JSON.stringify(q), signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then(function (r) { return r.json(); });
 }
 
@@ -280,15 +305,28 @@ function kirim(q) {
 
 function terima(h) {
   if (h.salah) return pesan(h.salah);
-  if (h.keluar) return keDepan();
+  if (h.keluar || h.saya < 0) return keDepan();
   if (h.sisa !== undefined) tenggat = Date.now() + h.sisa;
   if (h.sama) return;
   if (S && h.kode === S.kode && h.v < S.v) return;
-  var baru = !S || S.fase !== h.fase || S.giliran !== h.giliran;
-  S = h; simpanan.taruh('jr_room', S.kode);
+  var baru = !S || S.fase !== h.fase || S.giliran !== h.giliran, diajak = S && S.fase === 'selesai' && h.fase === 'lobi' && !sibuk;
+  var langkah = siapkanLangkah(h);
+  if (h.fase !== 'selesai') hasilTampil = false;
+  if (h.fase === 'lobi') { muncul = {}; pindah = {}; datang = {}; }
+  if (h.fase === 'main' && $('hasil').open) $('hasil').close();
+  perubahan = Date.now();
+  S = h; if (!latihan) simpanan.taruh('jr_room', S.kode);
   gambar();
-  if (!suara) masukSuara();
-  if (baru && S.fase === 'main' && S.giliran === S.saya && navigator.vibrate) navigator.vibrate(150);
+  if (langkah) langkah();
+  if (S.fase === 'selesai' && !hasilTampil) { hasilTampil = true; setTimeout(function () { if (S && S.fase === 'selesai') tampilHasil(); }, langkah ? 1400 : 0); }
+  if (diajak) pesan(S.log[0]);
+  jagaLayar();
+  if (latihan) giliranBot();
+  else if (!suara) masukSuara();
+  if (baru && S.fase === 'main' && S.giliran === S.saya) {
+    bunyi('giliran', langkah ? 900 : 0);
+    if (navigator.vibrate) navigator.vibrate(150);
+  }
 }
 
 // Jawaban yang datang setelah pemain keluar atau pindah room diabaikan.
@@ -297,10 +335,10 @@ function lihat() {
   return panggil({ a: 'lihat' }).then(function (h) { if (!sibuk && S && S.kode === kode) terima(h); }).catch(function () {});
 }
 
-// Polling berhenti saat halaman tidak terlihat dan setelah permainan selesai.
+// Polling berhenti saat halaman tidak terlihat. Setelah selesai tetap jalan, menunggu ajakan main lagi.
 function jadwal() {
   clearTimeout(timer);
-  if (!S || S.fase === 'selesai' || document.hidden) return;
+  if (!S || document.hidden) return;
   timer = setTimeout(function () {
     if (sibuk) return;
     lihat().then(function () { if (!sibuk) jadwal(); });
@@ -316,7 +354,10 @@ var jam = setInterval(function () {
   if (!S || S.fase !== 'main') return;
   if (!S.waktu) { $('lewati').hidden = S.giliran === S.saya || tenggat - Date.now() > -2200; return; } // timer dimatikan
   var sisa = tenggat - Date.now(), detik = Math.max(0, Math.min(S.waktu, Math.ceil(sisa / 1000)));
-  if ($('waktu').textContent !== String(detik)) $('waktu').textContent = detik;
+  if ($('waktu').textContent !== String(detik)) {
+    $('waktu').textContent = detik;
+    if (detik && detik <= 5 && S.giliran === S.saya) bunyi('detik');
+  }
   $('waktu').className = detik <= 10 ? 'gawat' : '';
   if (sisa < (S.giliran === S.saya ? -2200 : -3500) && !sibuk && !document.hidden && Date.now() - lapor > 3000) {
     lapor = Date.now();
@@ -332,11 +373,12 @@ function gambar() {
   if (S.fase === 'lobi') {
     $('kodeRoom').textContent = S.kode;
     var pembuat = S.saya === 0; // di lobi, pemain pertama adalah pembuat room
-    $('daftar').innerHTML = S.pemain.map(function (p, i) { return '<li>' + esc(p.nama) + (i === S.saya ? ' (Anda)' : '') + (i === 0 ? ', pembuat room' : '') + ' ' + ikonSuara(p.nama) + '</li>'; }).join('');
+    $('daftar').innerHTML = S.pemain.map(function (p, i) { return '<li>' + esc(p.nama) + (i === S.saya ? ' (Anda)' : '') + (i === 0 ? ', pembuat room' : '') + ' ' + ikonSuara(p.nama) + (S.ronde && p.menang ? ' 🏆 ' + p.menang + ' menang' : '') + '</li>'; }).join('');
     $('atur').hidden = $('mulai').hidden = !pembuat;
     $('infoWaktu').hidden = pembuat;
-    $('infoWaktu').textContent = (S.waktu ? 'Waktu per giliran: ' + S.waktu + ' detik.' : 'Giliran tanpa batas waktu.') + ' Menunggu ' + S.pemain[0].nama + ' memulai permainan.';
-    if (!pembuat) pilihWaktu = null;
+    $('infoWaktu').textContent = (S.waktu ? 'Waktu per giliran: ' + S.waktu + ' detik.' : 'Giliran tanpa batas waktu.') + (S.ronde ? ' Skor antar ronde dihitung.' : '') + ' Menunggu ' + S.pemain[0].nama + ' memulai permainan.';
+    if (!pembuat) pilihWaktu = pilihRonde = null;
+    if (pilihRonde === null) $('pakaiRonde').checked = S.ronde;
     if (pilihWaktu === null) {
       $('pakaiWaktu').checked = S.waktu > 0;
       $('isiWaktu').hidden = !S.waktu;
@@ -349,42 +391,43 @@ function gambar() {
   var saya = S.pemain[S.saya], giliran = S.fase === 'main' && S.giliran === S.saya, boleh = giliran && !S.buang && !sibuk;
   // Kartu yang tidak bisa dipakai tetap bisa diketuk, supaya alasannya muncul (lihat alasan()).
   function kartu(aksi, i, bisa, kelas, kunci, isi) {
-    var b = baru(S.kode + kunci), sorot = aksi === 'penuhi';
+    var b = gerak(S.kode + kunci), sorot = aksi === 'penuhi';
     return '<button class="kartu ' + kelas + b.kelas + (bisa && sorot ? ' bisa' : boleh && !bisa && !sorot ? ' tak' : '') + '" style="' + b.gaya + '" data-' + aksi + '="' + i + '" aria-disabled="' + !bisa + '">' + isi + '</button>';
   }
   function koin(n, perak, awalan) { return n ? '<span class="koin' + (perak ? ' perak' : '') + '" title="' + (perak ? 'Perak' : 'Emas') + '">' + (awalan || '') + n + '</span>' : ''; }
   $('status').className = giliran ? 'giliran' : '';
   $('waktu').hidden = S.fase !== 'main' || !S.waktu;
   $('lewati').hidden = true; // dimunculkan oleh hitung mundur
+  $('petunjuk').hidden = !latihan || S.fase !== 'main'; $('petunjuk').disabled = !boleh;
+  $('lagi').hidden = S.fase !== 'selesai'; $('lagi').disabled = sibuk;
   $('teksStatus').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
   document.title = giliran ? 'Giliran Anda! Juragan Rempah' : 'Juragan Rempah';
   $('kejadian').textContent = S.log[0] || '';
 
-  $('pemain').innerHTML = S.pemain.map(function (p, i) {
-    return '<div class="orang' + (i === S.giliran && S.fase === 'main' ? ' aktif' : '') + '"><div><b>' + esc(p.nama) + '</b>' + ikonSuara(p.nama) + koin(p.emas) + koin(p.perak, true) + '<span title="Pesanan terpenuhi">' + p.nPoin + '/' + S.target + '</span></div><div class="isi">' + deret(p.r) + '</div></div>';
-  }).join('');
+  isi('pemain', S.pemain.map(function (p, i) {
+    return '<div class="orang' + (i === S.giliran && S.fase === 'main' ? ' aktif' : '') + '"><div><b>' + esc(p.nama) + '</b>' + ikonSuara(p.nama) + koin(p.emas) + koin(p.perak, true) + '<span title="Pesanan terpenuhi">' + p.nPoin + '/' + S.target + '</span></div><div class="isi">' + deretDatang(p.r, i) + '</div></div>';
+  }).join(''));
 
-  $('pesanan').innerHTML = '<div class="dek"><span>Pesanan</span></div>' + S.pesanan.map(function (id, i) {
+  isi('pesanan', '<div class="dek"><span>Pesanan</span></div>' + S.pesanan.map(function (id, i) {
     var b = hitung(AWAL.pesanan[id]);
     var bonus = i === 0 && S.emas ? koin(3, false, '+') : S.perak && i === (S.emasHabis ? 0 : 1) ? koin(1, true, '+') : '';
     return kartu('penuhi', i, boleh && cukup(saya.r, b), 'tokoh', 'p' + id, '<span class="jendela">' + foto(id) + '</span><span class="poin">' + nilaiPesanan(b) + '</span>' + bonus +
       '<span class="bawah"><span class="nama">' + esc(PAHLAWAN[id][0]) + '</span><span class="isi">' + butuh(b, saya.r) + '</span></span>');
-  }).join('') + '<div class="sisa">Sisa koin' + koin(S.emas) + koin(S.perak, true) + '</div>';
-  $('pasar').innerHTML = '<div class="dek"><span>Pasar</span></div>' + S.pasar.map(function (x, i) {
+  }).join('') + '<div class="sisa">Sisa koin' + koin(S.emas) + koin(S.perak, true) + '</div>');
+  isi('pasar', '<div class="dek"><span>Pasar</span></div>' + S.pasar.map(function (x, i) {
     return kartu('ambil', i, boleh && total(saya.r) >= i, jenis(x.id), 'd' + x.id, isiKartu(x.id, (total(x.r) ? '<span class="bonus">+' + deret(x.r) + '</span>' : '') + '<span class="harga">' + (i ? 'bayar ' + i : 'gratis') + '</span>'));
-  }).join('');
+  }).join(''));
   var lubang = Math.max(0, 10 - total(saya.r));
-  $('gudang').innerHTML = deret(saya.r) + '<span class="lubang"></span>'.repeat(lubang);
+  isi('gudang', deretDatang(saya.r, S.saya) + '<span class="lubang"></span>'.repeat(lubang));
   $('infoGudang').textContent = total(saya.r) + '/10 rempah, ' + saya.skor + ' poin';
-  $('tangan').innerHTML = saya.tangan.map(function (id, i) { return kartu('main', i, boleh && bisaMain(id, saya.r), jenis(id), 't' + id, isiKartu(id)); }).join('') +
-    saya.pakai.map(function (id) { return '<div class="kartu pakai ' + jenis(id) + '" title="Sudah terpakai">' + isiKartu(id) + '</div>'; }).join('');
+  isi('tangan', saya.tangan.map(function (id, i) { return kartu('main', i, boleh && bisaMain(id, saya.r), jenis(id), 't' + id, isiKartu(id)); }).join('') +
+    saya.pakai.map(function (id) { return '<div class="kartu pakai ' + jenis(id) + '" title="Sudah terpakai">' + isiKartu(id) + '</div>'; }).join(''));
   gambarPanah();
   $('istirahat').innerHTML = 'Istirahat<span>' + (saya.pakai.length ? 'ambil ' + saya.pakai.length + ' kartu' : 'belum perlu') + '</span>';
   $('istirahat').disabled = !boleh || !saya.pakai.length && saya.tangan.length > 0;
 
   if (giliran && S.buang && !sibuk && !$('aksi').open) pilihRempah({ judul: 'Gudang penuh', ket: 'Buang ' + S.buang + ' rempah. Yang termurah sudah dipilihkan; ketuk Ulangi untuk memilih sendiri.', min: S.buang, maks: S.buang, wajib: true, ok: 'Buang', q: { a: 'buang' } });
   if (!giliran && $('aksi').open && !$('aksi').dataset.info) $('aksi').close();
-  if (S.fase === 'selesai' && !hasilTampil) tampilHasil();
 }
 
 function gambarPanah() {
@@ -491,21 +534,24 @@ $('meja').addEventListener('click', function (e) {
   addEventListener('pointerup', function () { mulai = null; });
   t.addEventListener('click', function (e) { if (geser) { geser = false; e.stopPropagation(); } }, true); // melepas geseran bukan memilih kartu
 })();
+$('latihan').onclick = tanyaSandi;
+$('petunjuk').onclick = beriPetunjuk;
 $('lewati').onclick = function () { kirim({ a: 'lewati' }); };
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
 
 function keDepan() {
   if ($('hasil').open) $('hasil').close();
   hentiSuara();
-  S = null; hasilTampil = false; pilihWaktu = null; clearTimeout(timer); simpanan.taruh('jr_room', '');
+  hentiLatihan();
+  S = null; hasilTampil = false; pilihWaktu = pilihRonde = null; clearTimeout(timer); simpanan.taruh('jr_room', '');
   document.body.classList.remove('main'); document.title = 'Juragan Rempah';
   $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('linkKotak').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = '';
 }
 
 function tanyaKeluar() {
-  if (S.fase === 'selesai') return keDepan();
+  if (S.fase === 'selesai') { panggil({ a: 'keluar' }).catch(function () {}); return keDepan(); }
   $('aksi').dataset.info = 1; // tidak ditutup otomatis saat giliran berganti
-  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
+  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Latihan ini akan berakhir.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
     '</p><div class="kaki"><button class="tombol dua" data-x="batal">Batal</button><button class="tombol" data-x="ok">Keluar</button></div>');
   $('aksi').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -514,13 +560,21 @@ function tanyaKeluar() {
   $('aksi').oncancel = null;
 }
 
+function mainLagi() {
+  if ($('hasil').open) $('hasil').close();
+  if (latihan) return mainLatihan();
+  if (S.fase === 'selesai') kirim({ a: 'ulang' }); // kalau teman sudah lebih dulu, lobinya tinggal dibuka
+}
+$('lagi').onclick = mainLagi;
+
 function tampilHasil() {
-  hasilTampil = true;
   var urut = S.pemain.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p.skor - a.p.skor || b.i - a.i; });
-  $('hasil').innerHTML = '<h2>' + (urut[0].i === S.saya ? 'Anda menang!' : esc(urut[0].p.nama) + ' menang!') + '</h2><ol>' + urut.map(function (x) { return '<li>' + esc(x.p.nama) + ': <b>' + x.p.skor + ' poin</b></li>'; }).join('') +
-    '</ol><div class="kaki"><button class="tombol dua" id="tutupHasil">Lihat meja</button><button class="tombol" id="mainLagi">Main lagi</button></div>';
+  $('hasil').innerHTML = '<h2>' + (urut[0].i === S.saya ? 'Anda menang!' : esc(urut[0].p.nama) + ' menang!') + '</h2><ol>' + urut.map(function (x) { return '<li>' + esc(x.p.nama) + ': <b>' + x.p.skor + ' poin</b>' + (S.ronde ? ' · 🏆 ' + x.p.menang + ' ronde' : '') + '</li>'; }).join('') +
+    '</ol><div class="kaki"><button class="tombol dua" id="keluarHasil">Keluar</button><button class="tombol dua" id="tutupHasil">Lihat meja</button><button class="tombol" id="mainLagi">Main lagi</button></div>';
   $('tutupHasil').onclick = function () { $('hasil').close(); };
-  $('mainLagi').onclick = keDepan;
+  $('keluarHasil').onclick = tanyaKeluar;
+  $('mainLagi').onclick = mainLagi;
+  bunyi(urut[0].i === S.saya ? 'menang' : 'selesai');
   $('hasil').showModal();
 }
 
@@ -534,7 +588,7 @@ function masuk(a) {
 $('gabung').onclick = function () { masuk('gabung'); };
 $('buat').onclick = function () { masuk('buat'); };
 // Pilihan disimpan di sini sampai room ditinggalkan, supaya polling tidak mengembalikannya ke nilai lama.
-var pilihWaktu = null; // null = belum diubah di HP ini, 0 = timer mati
+var pilihRonde = null, pilihWaktu = null; // null = belum diubah di HP ini, 0 = timer mati
 function aturWaktu(nilai) {
   nilai = Math.min(120, Math.max(15, Math.round(+nilai) || 60));
   $('geser').value = $('detik').value = nilai;
@@ -543,9 +597,13 @@ function aturWaktu(nilai) {
   panggil({ a: 'atur', waktu: pilihWaktu }).then(function (h) { if (h.salah) pesan(h.salah); }).catch(function () {}); // hanya agar pemain lain melihatnya; nilai akhir ikut dikirim saat mulai
 }
 $('geser').oninput = function () { pilihWaktu = +this.value; $('detik').value = this.value; };
+$('pakaiRonde').onchange = function () {
+  pilihRonde = this.checked;
+  panggil({ a: 'atur', ronde: pilihRonde }).then(function (h) { if (h.salah) pesan(h.salah); }).catch(function () {});
+};
 $('pakaiWaktu').onchange = function () { aturWaktu($('detik').value); };
 $('geser').onchange = $('detik').onchange = function () { aturWaktu(this.value); };
-$('mulai').onclick = function () { kirim({ a: 'mulai', waktu: pilihWaktu === null ? S.waktu : pilihWaktu }); };
+$('mulai').onclick = function () { kirim({ a: 'mulai', waktu: pilihWaktu === null ? S.waktu : pilihWaktu, ronde: $('pakaiRonde').checked }); };
 $('bagikan').onclick = function () {
   var url = AWAL.url + '?room=' + S.kode, teks = 'Ayo main Juragan Rempah! Kode room: ' + S.kode;
   function manual() { $('linkKotak').hidden = false; $('link').value = url; $('link').select(); }
@@ -565,8 +623,10 @@ $('kode').value = AWAL.room;
 // Masuk lagi otomatis kalau halaman dimuat ulang di tengah permainan.
 var lama = AWAL.room || simpanan.ambil('jr_room');
 if (lama) panggil({ a: 'lihat', kode: lama, v: -1 }).then(function (h) {
-  if (!S && !sibuk && !h.salah && h.saya >= 0 && h.fase !== 'selesai') { terima(h); jadwal(); }
+  if (!S && !sibuk && !h.salah && h.saya >= 0) { terima(h); jadwal(); }
 }).catch(function () {});
+efekNyala = simpanan.ambil('jr_efek') !== '0';
+gambarEfek();
 </script>
 </body>
 </html>
