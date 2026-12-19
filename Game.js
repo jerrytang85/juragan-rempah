@@ -10,7 +10,9 @@ var KARTU = ['>11', '^2', // dua kartu awal setiap pemain
 var PESANAN = ['1122', '1133', '2222', '1144', '2233', '1333', '2224', '2244', '3333', '1344', '3344', '2444', '4444',
   '11222', '11133', '22233', '22333', '11444', '22244', '33344', '33444', '22444', '33333', '44444',
   '1123', '1234', '1124', '1334', '2234', '2344', '11234', '12234', '12334', '12344', '112233', '223344'];
-var MUAT = 10, MAKS_PEMAIN = 5, JEDA_LEWATI = 90000;
+var MUAT = 10, MAKS_PEMAIN = 5, WAKTU_MIN = 15, WAKTU_MAKS = 120;
+// Giliran baru terlihat di HP lawan beberapa detik kemudian (polling), dan langkah di detik terakhir butuh waktu sampai ke server.
+var JEDA_LIHAT = 4000, JEDA_KIRIM = 2000;
 
 function hitung_(teks) {
   var r = [0, 0, 0, 0];
@@ -56,12 +58,14 @@ function mulai_(s) {
   s.emas = s.perak = 2 * n;
   s.target = n <= 3 ? 6 : 5;
   s.giliran = 0;
+  s.tenggat = 0;
   s.fase = 'main';
   catat_(s, 'Permainan dimulai. ' + s.pemain[0].nama + ' jalan pertama.');
 }
 
 function lanjut_(s) {
   s.buang = 0;
+  s.tenggat = 0; // diisi proses() dengan waktu giliran berikutnya
   s.giliran = (s.giliran + 1) % s.pemain.length;
   if (s.giliran === 0 && s.akhir) { s.fase = 'selesai'; catat_(s, 'Permainan selesai.'); }
 }
@@ -128,9 +132,9 @@ function langkah_(s, q) {
 }
 
 function lewati_(s, sekarang) {
-  if (sekarang - s.ubah < JEDA_LEWATI) tolak_('Belum bisa dilewati.');
+  if (sekarang < s.tenggat + JEDA_KIRIM) tolak_('Waktunya belum habis.');
   var p = s.pemain[s.giliran];
-  catat_(s, 'Giliran ' + p.nama + ' dilewati.');
+  catat_(s, 'Waktu ' + p.nama + ' habis.');
   if (s.buang) for (var c = 0; jumlah_(p.r) > MUAT;) { if (p.r[c]) p.r[c]--; else c++; }
   else istirahat_(p);
   lanjut_(s);
@@ -143,7 +147,7 @@ function keluar_(s, i) {
   if (s.pemain.length < 2) { s.buang = 0; s.giliran = 0; s.fase = 'selesai'; return; }
   if (i < s.giliran) s.giliran--;
   else if (i === s.giliran) {
-    s.buang = 0; // kursinya langsung ditempati pemain berikutnya
+    s.buang = s.tenggat = 0; // kursinya langsung ditempati pemain berikutnya
     if (i === s.pemain.length) { s.giliran--; lanjut_(s); } // ia kursi terakhir, jadi putaran habis
   }
 }
@@ -153,7 +157,7 @@ function tampilan_(s, token, sekarang) {
   var selesai = s.fase === 'selesai';
   return {
     kode: s.kode, v: s.v, fase: s.fase, giliran: s.giliran, buang: s.buang, target: s.target, akhir: !!s.akhir, log: s.log,
-    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, diam: sekarang - s.ubah,
+    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang,
     saya: s.pemain.map(function (p) { return p.token; }).indexOf(token),
     pemain: s.pemain.map(function (p) {
       var milik = p.token === token;
@@ -165,7 +169,44 @@ function tampilan_(s, token, sekarang) {
   };
 }
 
-// gudang: { baca(kode) -> state|null, tulis(state), sekarang() }. Pemanggil wajib mengunci selain untuk 'lihat'.
+function simpan_(s, sekarang, gudang) {
+  if (s.fase === 'main' && !s.tenggat) s.tenggat = sekarang + s.waktu * 1000 + JEDA_LIHAT;
+  s.v++;
+  s.ubah = sekarang;
+  gudang.tulis(s);
+}
+
+// Suara mengalir langsung antar-HP; server hanya menitipkan pesan penyambung. Disimpan terpisah dari keadaan permainan.
+var UMUR_SUARA = 40000;
+function suara_(s, q, sekarang, gudang) {
+  var sid = String(q.sid || '');
+  if (!/^[a-f0-9]{16}$/.test(sid)) tolak_('Sesi suara tidak sah.');
+  var kotak = gudang.bacaSuara(s.kode) || { anggota: {}, pesan: [] }, token = String(q.token);
+  Object.keys(kotak.anggota).forEach(function (x) {
+    var a = kotak.anggota[x], masih = s.pemain.some(function (p) { return p.token === a.token; });
+    if (!masih || a.token === token || sekarang - a.t > UMUR_SUARA) delete kotak.anggota[x];
+  });
+  if (!q.henti) {
+    kotak.anggota[sid] = { token: token, t: sekarang, bisu: !!q.bisu };
+    (Array.isArray(q.kirim) ? q.kirim : []).slice(0, 8).forEach(function (p) {
+      if (p && typeof p.isi === 'string' && p.isi.length < 12000) kotak.pesan.push({ dari: sid, ke: String(p.ke), isi: p.isi });
+    });
+  }
+  kotak.pesan = kotak.pesan.filter(function (p) { return kotak.anggota[p.ke] && kotak.anggota[p.dari]; });
+  var untukku = kotak.pesan.filter(function (p) { return p.ke === sid; });
+  kotak.pesan = kotak.pesan.filter(function (p) { return p.ke !== sid; }).slice(-30);
+  gudang.tulisSuara(s.kode, kotak);
+  if (q.henti) return { berhenti: true };
+  return {
+    pesan: untukku.map(function (p) { return { dari: p.dari, isi: p.isi }; }),
+    anggota: Object.keys(kotak.anggota).map(function (x) {
+      var a = kotak.anggota[x];
+      return { sid: x, bisu: a.bisu, nama: s.pemain.filter(function (p) { return p.token === a.token; })[0].nama };
+    })
+  };
+}
+
+// gudang: { baca(kode) -> state|null, tulis(state), bacaSuara(kode), tulisSuara(kode, kotak), sekarang() }. Pemanggil wajib mengunci selain untuk 'lihat'.
 function proses(q, gudang) {
   try {
     q = q || {};
@@ -180,25 +221,25 @@ function proses(q, gudang) {
         kode = '';
         for (var k = 0; k < 4; k++) kode += 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)];
       } while (gudang.baca(kode));
-      s = { kode: kode, v: 0, fase: 'lobi', pemain: [], giliran: 0, buang: 0, log: [], pasar: [], pesanan: [], emas: 0, perak: 0 };
+      s = { kode: kode, v: 0, fase: 'lobi', pemain: [], giliran: 0, buang: 0, log: [], pasar: [], pesanan: [], emas: 0, perak: 0, waktu: 60, tenggat: 0 };
     } else {
       s = gudang.baca(String(q.kode || '').toUpperCase());
       if (!s && q.a === 'keluar') return { keluar: true };
+      if (!s && q.a === 'suara') return { berhenti: true };
       if (!s) tolak_('Room tidak ditemukan atau sudah kedaluwarsa.');
     }
     var saya = s.pemain.map(function (p) { return p.token; }).indexOf(token);
 
+    if (q.a === 'suara') return saya < 0 ? { berhenti: true } : suara_(s, q, sekarang, gudang);
     if (q.a === 'lihat') {
-      if (q.v === s.v) return { sama: true, diam: sekarang - s.ubah };
+      if (q.v === s.v) return { sama: true, sisa: s.tenggat - sekarang };
       return tampilan_(s, token, sekarang);
     }
     if (q.a === 'keluar') {
       // Setelah selesai, daftar pemain dibiarkan supaya yang lain tetap melihat hasilnya.
       if (saya >= 0 && s.fase !== 'selesai') {
         keluar_(s, saya);
-        s.v++;
-        s.ubah = sekarang;
-        gudang.tulis(s);
+        simpan_(s, sekarang, gudang);
       }
       return { keluar: true };
     }
@@ -211,10 +252,15 @@ function proses(q, gudang) {
       s.pemain.push({ nama: nama, token: token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0 });
     } else {
       if (saya < 0) tolak_('Anda bukan pemain di room ini.');
-      if (q.v !== s.v) tolak_('Keadaan sudah berubah, coba lagi.'); // juga menahan klik ganda
-      if (q.a === 'mulai') {
+      // Beberapa HP bisa melaporkan waktu habis bersamaan; yang terlambat cukup menerima keadaan terbaru.
+      if (q.a === 'lewati' && q.v !== s.v) return tampilan_(s, token, sekarang);
+      if (q.a !== 'atur' && q.v !== s.v) tolak_('Keadaan sudah berubah, coba lagi.'); // juga menahan klik ganda
+      if (q.a === 'mulai' || q.a === 'atur') {
         if (s.fase !== 'lobi') tolak_('Permainan sudah dimulai.');
-        mulai_(s);
+        // Di lobi, pemain pertama adalah pembuat room. Kalau ia keluar, pemain berikutnya menggantikan.
+        if (saya !== 0) tolak_('Hanya pembuat room yang bisa melakukan ini.');
+        if (q.waktu !== undefined) s.waktu = bulat_(q.waktu, WAKTU_MIN, WAKTU_MAKS);
+        if (q.a === 'mulai') mulai_(s);
       } else {
         if (s.fase !== 'main') tolak_('Permainan tidak sedang berjalan.');
         if (q.a === 'lewati') lewati_(s, sekarang);
@@ -224,9 +270,7 @@ function proses(q, gudang) {
         }
       }
     }
-    s.v++;
-    s.ubah = sekarang;
-    gudang.tulis(s);
+    simpan_(s, sekarang, gudang);
     return tampilan_(s, token, sekarang);
   } catch (e) {
     if (!e.aturan) throw e;
