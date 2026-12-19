@@ -144,7 +144,7 @@ if (!token) {
 }
 
 function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-function rempah(c) { return '<span class="r r' + c + '" title="' + NAMA[c] + '">' + (c + 1) + '</span>'; }
+function rempah(c) { return '<span class="r r' + c + '" role="img" aria-label="' + NAMA[c] + '" title="' + NAMA[c] + '"></span>'; }
 function deret(r) { return r.map(function (n, c) { return rempah(c).repeat(n); }).join(''); }
 function hitung(t) { var r = [0, 0, 0, 0]; t.split('').forEach(function (c) { r[c - 1]++; }); return r; }
 function cukup(r, b) { return b.every(function (x, c) { return r[c] >= x; }); }
