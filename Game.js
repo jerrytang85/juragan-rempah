@@ -10,7 +10,7 @@ var KARTU = ['>11', '^2', // dua kartu awal setiap pemain
 var PESANAN = ['1122', '1133', '2222', '1144', '2233', '1333', '2224', '2244', '3333', '1344', '3344', '2444', '4444',
   '11222', '11133', '22233', '22333', '11444', '22244', '33344', '33444', '22444', '33333', '44444',
   '1123', '1234', '1124', '1334', '2234', '2344', '11234', '12234', '12334', '12344', '112233', '223344'];
-var MUAT = 10, MAKS_PEMAIN = 5, WAKTU_MIN = 15, WAKTU_MAKS = 120;
+var MUAT = 10, MAKS_PEMAIN = 5, TARGET_TIM = 10, WAKTU_MIN = 15, WAKTU_MAKS = 120;
 // Giliran baru terlihat di HP lawan beberapa detik kemudian (polling), dan langkah di detik terakhir butuh waktu sampai ke server.
 var JEDA_LIHAT = 4000, JEDA_KIRIM = 2000;
 var JEDA_LEWATI = 90000; // tanpa timer (waktu 0), pemain lain boleh melewati yang diam selama ini
@@ -47,26 +47,42 @@ function bayar_(r, biaya) {
 function terima_(r, isi) { for (var i = 0; i < 4; i++) r[i] += isi[i]; }
 function catat_(s, teks) { s.log.unshift(teks); s.log.length = Math.min(s.log.length, 8); }
 
+function anggotaTim_(s, tim) { return s.pemain.filter(function (p) { return p.tim === tim; }); }
+function skorTim_(s, tim) { return anggotaTim_(s, tim).reduce(function (t, p) { return t + skor_(p); }, 0); }
+function namaTim_(s, tim) { return anggotaTim_(s, tim).map(function (p) { return p.nama; }).join(' dan '); }
+
 function mulai_(s) {
   var n = s.pemain.length;
   if (n < 2) tolak_('Minimal 2 pemain.');
+  if (s.tim && (anggotaTim_(s, 0).length !== 2 || anggotaTim_(s, 1).length !== 2)) tolak_('Mode tim butuh 2 orang di tiap tim.');
   s.tuan = s.pemain[0].token; // pembuat room, supaya tetap memimpin di ronde berikutnya
   kocok_(s.pemain);
+  if (s.tim) { // kedua tim bergantian jalan
+    var a = anggotaTim_(s, s.pemain[0].tim), b = anggotaTim_(s, 1 - s.pemain[0].tim);
+    s.pemain = [a[0], b[0], a[1], b[1]];
+  }
   s.pemain.forEach(function (p, i) { p.r = i === 0 ? [3, 0, 0, 0] : i < 3 ? [4, 0, 0, 0] : [3, 1, 0, 0]; });
   s.dek = kocok_(KARTU.map(function (_, i) { return i; }).slice(2));
   s.dekPesanan = kocok_(PESANAN.map(function (_, i) { return i; }));
   s.pasar = s.dek.splice(0, 6).map(function (id) { return { id: id, r: [0, 0, 0, 0] }; });
   s.pesanan = s.dekPesanan.splice(0, 5);
   s.emas = s.perak = 2 * n;
-  s.target = n <= 3 ? 6 : 5;
+  s.target = s.tim ? TARGET_TIM : n <= 3 ? 6 : 5;
   s.giliran = 0;
   s.tenggat = 0;
   s.fase = 'main';
   catat_(s, 'Permainan dimulai. ' + s.pemain[0].nama + ' jalan pertama.');
 }
 
-function selesai_(s) {
+// timJuara hanya diisi kalau permainan bubar karena ada anggota tim yang keluar.
+function selesai_(s, timJuara) {
   s.fase = 'selesai';
+  if (s.tim) {
+    var akhir = s.pemain[s.pemain.length - 1].tim; // seri: tim yang jalannya lebih akhir
+    s.juara = timJuara !== undefined ? timJuara : skorTim_(s, akhir) >= skorTim_(s, 1 - akhir) ? akhir : 1 - akhir;
+    if (s.ronde) anggotaTim_(s, s.juara).forEach(function (p) { p.menang = (p.menang || 0) + 1; });
+    return;
+  }
   if (!s.ronde) return;
   var juara = s.pemain.reduce(function (a, b) { return skor_(b) >= skor_(a) ? b : a; }); // seri: yang jalannya lebih akhir
   juara.menang = (juara.menang || 0) + 1;
@@ -75,11 +91,11 @@ function selesai_(s) {
 // Kembali ke lobi dengan pemain yang sama; yang sudah keluar (token kosong) tidak ikut.
 function ulang_(s, nama) {
   s.pemain = s.pemain.filter(function (p) { return p.token; }).map(function (p) {
-    return { nama: p.nama, token: p.token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0, menang: p.menang || 0 };
+    return { nama: p.nama, token: p.token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0, menang: p.menang || 0, tim: p.tim };
   }).sort(function (a, b) { return (b.token === s.tuan) - (a.token === s.tuan); });
   s.fase = 'lobi';
   s.giliran = s.buang = s.tenggat = 0;
-  s.akhir = s.emasHabis = false;
+  s.akhir = s.emasHabis = s.bubar = false;
   s.aksi = null;
   s.pasar = []; s.pesanan = []; s.log = [];
   catat_(s, nama + ' mengajak main lagi.');
@@ -149,7 +165,8 @@ function langkah_(s, q) {
     else if (s.perak && i === (s.emasHabis ? 0 : 1)) { s.perak--; p.perak++; }
     if (!s.emas) s.emasHabis = true;
     catat_(s, p.nama + ' memenuhi pesanan ' + poinPesanan_(id) + ' poin.');
-    if (p.poin.length >= s.target && !s.akhir) { s.akhir = true; catat_(s, 'Putaran terakhir!'); }
+    var terkumpul = s.tim ? anggotaTim_(s, p.tim).reduce(function (t, x) { return t + x.poin.length; }, 0) : p.poin.length;
+    if (terkumpul >= s.target && !s.akhir) { s.akhir = true; catat_(s, 'Putaran terakhir!'); }
   } else tolak_('Perintah tidak dikenal.');
 
   s.aksi = aksi;
@@ -167,6 +184,14 @@ function lewati_(s, sekarang) {
 }
 
 function keluar_(s, i) {
+  if (s.tim && s.fase === 'main') { // 2 lawan 1 tidak adil, jadi berhenti dan tim lawan menang
+    var pergi = s.pemain[i];
+    pergi.token = '';
+    s.bubar = true;
+    s.buang = 0;
+    selesai_(s, 1 - pergi.tim);
+    return catat_(s, pergi.nama + ' keluar, jadi ' + namaTim_(s, s.juara) + ' menang.');
+  }
   var p = s.pemain.splice(i, 1)[0];
   catat_(s, p.nama + ' keluar dari room.');
   if (s.fase !== 'main') return;
@@ -181,16 +206,16 @@ function keluar_(s, i) {
 
 // Yang boleh dilihat satu pemain: tanpa token, urutan dek, atau isi tangan dan poin lawan.
 function tampilan_(s, token, sekarang) {
-  var selesai = s.fase === 'selesai';
+  var selesai = s.fase === 'selesai', aku = s.pemain.filter(function (p) { return p.token === token; })[0];
   return {
     kode: s.kode, v: s.v, fase: s.fase, giliran: s.giliran, buang: s.buang, target: s.target, akhir: !!s.akhir, log: s.log,
-    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, aksi: s.aksi || null,
+    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, aksi: s.aksi || null, tim: !!s.tim, juara: s.tim && selesai ? s.juara : null, bubar: !!s.bubar,
     saya: s.pemain.map(function (p) { return p.token; }).indexOf(token),
     pemain: s.pemain.map(function (p) {
       var milik = p.token === token;
       return {
-        nama: p.nama, r: p.r, emas: p.emas, perak: p.perak, nTangan: p.tangan.length, nPakai: p.pakai.length, nPoin: p.poin.length, menang: p.menang || 0,
-        tangan: milik ? p.tangan : null, pakai: milik ? p.pakai : null, skor: milik || selesai ? skor_(p) : null
+        nama: p.nama, r: p.r, emas: p.emas, perak: p.perak, nTangan: p.tangan.length, nPakai: p.pakai.length, nPoin: p.poin.length, menang: p.menang || 0, tim: p.tim,
+        tangan: milik ? p.tangan : null, pakai: milik ? p.pakai : null, skor: milik || selesai || s.tim && aku && aku.tim === p.tim ? skor_(p) : null
       };
     })
   };
@@ -275,9 +300,9 @@ function proses(q, gudang) {
       if (saya >= 0) return tampilan_(s, token, sekarang);
       if (!nama) tolak_('Isi nama dulu.');
       if (s.fase !== 'lobi') tolak_('Permainan di room ini sudah dimulai.');
-      if (s.pemain.length >= MAKS_PEMAIN) tolak_('Room sudah penuh.');
+      if (s.pemain.length >= (s.tim ? 4 : MAKS_PEMAIN)) tolak_('Room sudah penuh.');
       if (s.pemain.some(function (p) { return p.nama.toLowerCase() === nama.toLowerCase(); })) tolak_('Nama itu sudah dipakai di room ini.');
-      s.pemain.push({ nama: nama, token: token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0 });
+      s.pemain.push({ nama: nama, token: token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0, tim: anggotaTim_(s, 0).length <= anggotaTim_(s, 1).length ? 0 : 1 });
     } else {
       if (saya < 0) tolak_('Anda bukan pemain di room ini.');
       // Beberapa HP bisa melaporkan waktu habis bersamaan; yang terlambat cukup menerima keadaan terbaru.
@@ -290,6 +315,8 @@ function proses(q, gudang) {
         if (saya !== 0) tolak_('Hanya pembuat room yang bisa melakukan ini.');
         if (q.waktu !== undefined) s.waktu = q.waktu === 0 ? 0 : bulat_(q.waktu, WAKTU_MIN, WAKTU_MAKS);
         if (q.ronde !== undefined) s.ronde = q.ronde === true;
+        if (q.tim !== undefined) s.tim = q.tim === true;
+        s.pemain.forEach(function (p) { if (p.nama === q.pindah) p.tim = 1 - p.tim; });
         if (q.a === 'mulai') mulai_(s);
       } else if (q.a === 'ulang') ulang_(s, s.pemain[saya].nama);
       else {
