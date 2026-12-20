@@ -251,7 +251,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
   <p style="margin-top:10px">Pembuat room bisa membatasi waktu tiap giliran. Kalau waktu habis, Anda otomatis beristirahat dan giliran berpindah. Tanpa batas waktu, pemain yang diam lebih dari 90 detik bisa dilewati pemain lain.</p>
   <p style="margin-top:10px">Kartu yang dimainkan lawan terlihat sebentar di atas tumpukan Pasar. Tombol 🔔 menyalakan atau mematikan efek suara di HP Anda saja.</p>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
-  <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, pembuat room memilih: <b>Lanjut</b> (gilirannya dilewati, kartu dan poinnya tetap dihitung untuk timnya) atau <b>Akhiri</b> (poin langsung dibandingkan). Kalau satu tim habis keluar, tim lainnya menang.</p>
+  <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Di lobi, ketuk <b>Pindah tim</b> untuk ganti tim. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, pembuat room memilih: <b>Lanjut</b> (gilirannya dilewati, kartu dan poinnya tetap dihitung untuk timnya) atau <b>Akhiri</b> (poin langsung dibandingkan). Kalau satu tim habis keluar, tim lainnya menang.</p>
   <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
@@ -259,7 +259,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
-<script src="Game.js?v=3"></script>
+<script src="Game.js?v=4"></script>
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=4"></script>
 <script src="Efek.js?v=2"></script>
@@ -407,7 +407,7 @@ function gambar() {
     var tim = $('pakaiTim').checked, n = S.pemain.length, anggota = [0, 1].map(function (t) { return S.pemain.filter(function (p) { return p.tim === t; }).length; });
     $('daftar').className = tim ? 'tim' : '';
     var baris = S.pemain.map(function (p, i) { var teks = esc(p.nama) + (i === S.saya ? ' (Anda)' : '') + (i === 0 ? ', pembuat room' : '') + ' ' + ikonSuara(p.nama) + (S.ronde && p.menang ? ' 🏆 ' + p.menang + ' menang' : '');
-      return tim ? '<li class="t' + p.tim + '"><span>' + teks + '</span>' + (pembuat ? '<button class="tombol dua" data-pindah="' + i + '" aria-label="Pindahkan ' + esc(p.nama) + ' ke tim lain">Pindah tim</button>' : '') + '</li>' : '<li>' + teks + '</li>'; });
+      return tim ? '<li class="t' + p.tim + '"><span>' + teks + '</span>' + (pembuat || i === S.saya ? '<button class="tombol dua" data-pindah="' + i + '" aria-label="Pindahkan ' + esc(p.nama) + ' ke tim lain">Pindah tim</button>' : '') + '</li>' : '<li>' + teks + '</li>'; });
     isi('daftar', tim ? [0, 1].map(function (t) { return '<li class="judul t' + t + '">' + NAMA_TIM[t] + ' (' + anggota[t] + '/2)</li>' + baris.filter(function (_, i) { return S.pemain[i].tim === t; }).join(''); }).join('') : baris.join(''));
     $('atur').hidden = $('mulai').hidden = !pembuat;
     $('infoWaktu').hidden = pembuat;

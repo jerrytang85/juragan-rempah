@@ -338,7 +338,8 @@ function proses(q, gudang) {
       if (q.a === 'mulai' || q.a === 'atur') {
         if (s.fase !== 'lobi') tolak_('Permainan sudah dimulai.');
         // Di lobi, pemain pertama adalah pembuat room. Kalau ia keluar, pemain berikutnya menggantikan.
-        if (saya !== 0) tolak_('Hanya pembuat room yang bisa melakukan ini.');
+        // Pemain lain hanya boleh memindahkan dirinya sendiri ke tim lain.
+        if (saya !== 0) q = { a: q.a, pindah: q.a === 'atur' && q.pindah === s.pemain[saya].nama ? q.pindah : tolak_('Hanya pembuat room yang bisa melakukan ini.') };
         if (q.waktu !== undefined) s.waktu = q.waktu === 0 ? 0 : bulat_(q.waktu, WAKTU_MIN, WAKTU_MAKS);
         if (q.ronde !== undefined) s.ronde = q.ronde === true;
         if (q.tim !== undefined) s.tim = q.tim === true;
