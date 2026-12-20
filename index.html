@@ -146,8 +146,12 @@ dialog::backdrop { background:#000a; }
 #kipas { display:flex; justify-content:center; height:112px; }
 #kipas .foto { width:84px; height:104px; aspect-ratio:auto; background-size:auto 600%; border:3px solid #fffaf0; border-radius:8px; margin:0 -11px; box-shadow:0 3px 8px #0008; rotate:calc(var(--i) * 7deg); translate:0 calc(var(--i) * var(--i) * 3px); }
 dialog input { background:#fff; }
+.volume { display:grid; grid-template-columns:124px minmax(0,1fr); gap:12px; align-items:center; margin-bottom:10px; font-size:.9rem; } .volume .tombol { padding:4px 6px; font-size:.82rem; }
+.volume input { min-height:34px; padding:0; border:0; background:none; accent-color:#1f6f5c; } .volume input:disabled { opacity:.4; } #levelMik { width:100%; height:14px; } #statusVoice { list-style:none; padding:0; font-size:.9rem; }
 body.latihan .obrolan { display:none; }
 .saran { box-shadow:0 0 0 4px #35c759, 0 0 16px 4px #35c759 !important; }
+#pelatih { display:flex; gap:5px; } #petunjuk { flex:1; } #petunjuk:has(+ #nilai:not([hidden])) span { display:none; } #nilai { flex:3; white-space:nowrap; } #samping #pelatih .tombol { padding:2px 4px; }
+#nilai.hijau { background:#35c759; } #nilai.kuning { background:#ffd93b; } #nilai.oranye { background:#ff9a3c; } #nilai.merah { background:#d8392b; color:#fff; }
 #tangan .kartu.saran { box-shadow:inset 0 0 0 4px #35c759 !important; }
 .sebaris .isi { display:inline-flex; vertical-align:middle; --k:17px; } .sebaris li { padding:2px 0; } .sebaris ol { margin:0 0 10px; padding-left:22px; }
 dialog h2 { font-size:1.15rem; margin:0 0 6px; }
@@ -171,9 +175,17 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 #formChat { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; } #chat input { color:#1c2b2d; border-color:#b9ab8a; }
 .kakiChat { display:flex; align-items:center; gap:8px; margin:8px 0; } .kakiChat .tombol { min-height:40px; padding:4px 12px; font-size:.85rem; } #infoChat { flex:1; font-size:.85rem; }
 #isiChat { list-style:none; padding:0; gap:6px; } #isiChat li { overflow-wrap:anywhere; padding:6px 10px; border-radius:8px; background:#fff; } #isiChat .saya { background:#dcebd9; }
-#gelembung { position:absolute; left:50%; top:8px; translate:-50% 0; z-index:4; max-width:60%; padding:8px 14px; border-radius:12px; background:#fff; color:#1c2b2d; box-shadow:0 4px 18px #0008; pointer-events:none; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } #gelembung[hidden] { display:none; }
+#papan { position:relative; }
+#gelembung { position:absolute; left:0; bottom:calc(33.3% + 8px); z-index:4; width:54%; margin:0; padding:0; list-style:none; display:grid; gap:3px; justify-items:start; pointer-events:none; }
+#gelembung li { max-width:100%; padding:4px 10px; border-radius:8px; background:#04161ad9; color:#fff; font-size:.9rem; line-height:1.3; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; animation:obrol .25s, pudar .6s 7.4s forwards; }
+#gelembung b { color:var(--tim,var(--aksi)); } #gelembung i { color:#7be08f; font-style:normal; font-weight:700; }
+@keyframes obrol { from { opacity:0; transform:translateX(-30px); } } @keyframes pudar { to { opacity:0; } }
+#cepat { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-bottom:8px; } #cepat button { flex:none; min-height:40px; padding:4px 12px; border:0; border-radius:20px; background:#1f6f5c; color:#fff; font-size:.85rem; font-weight:600; }
+/* Di meja, permainan tetap terlihat di balik obrolan. */
+body.main #chat { background:#0b252ae8; color:var(--teks); } body.main #chat::backdrop { background:none; }
+body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { background:#35c75940; }
 .angka { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#b3261e; color:#fff; font-size:.72rem; font-weight:800; }
-#simpanan .tombol { width:100%; min-height:0; height:28px; padding:0 6px; font-size:.8rem; }
+#simpanan .tombol { width:100%; min-height:0; height:28px; padding:0 6px; font-size:.8rem; font-weight:700; border:0; background:#1f6f5c; color:#fff; } #simpanan .adaPesan { background:var(--aksi); color:var(--tinta); }
 .hasilTim { border-left:5px solid var(--tim); padding:2px 0 2px 10px; margin:8px 0; } .hasilTim ul { gap:0; }
 #hasil ol { padding-left:24px; } #hasil li { padding:3px 0; }
 #pesan { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9; width:max-content; max-width:calc(100vw - 24px); background:#fff; color:#8f1d14; font-weight:600; padding:10px 16px; border-radius:10px; box-shadow:0 4px 18px #0008; }
@@ -216,7 +228,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <button class="tombol" id="mulai">Mulai main</button>
     <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
     <button class="tombol dua" data-chat></button>
-    <button class="tombol dua" data-efek></button>
+    <button class="tombol dua" data-setelan>⚙️ Setelan suara</button>
     <button class="tombol dua" data-keluar>Keluar dari room</button>
   </div>
   <button class="tombol dua" data-aturan>Cara main</button>
@@ -224,19 +236,19 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 
 <main id="meja" hidden>
   <div id="terbang" aria-hidden="true" inert></div>
-  <div id="gelembung" role="status" hidden></div>
   <div id="samping">
     <div id="status"><b id="teksStatus" aria-live="polite"></b><span id="waktu" role="timer"></span></div>
     <p id="kejadian"></p>
     <div id="skorTim" hidden></div>
     <div id="pemain"></div>
     <button class="tombol" id="lewati" hidden>Lewati</button>
-    <button class="tombol" id="petunjuk" hidden>💡 Petunjuk</button>
+    <div id="pelatih"><button class="tombol" id="petunjuk" aria-label="Petunjuk" hidden>💡<span> Petunjuk</span></button><button class="tombol" id="nilai" aria-live="polite" hidden></button></div>
     <button class="tombol" id="lagi" hidden>Main lagi</button>
     <div class="duo obrolan"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
-    <div class="duo tiga"><button class="tombol dua" data-efek></button><button class="tombol dua" data-aturan aria-label="Cara main">?</button><button class="tombol dua" data-keluar>Keluar</button></div>
+    <div class="duo tiga"><button class="tombol dua" data-setelan aria-label="Setelan suara">⚙️</button><button class="tombol dua" data-aturan aria-label="Cara main">?</button><button class="tombol dua" data-keluar>Keluar</button></div>
   </div>
   <div id="papan">
+    <ul id="gelembung" role="log" aria-label="Obrolan"></ul>
     <div class="baris" id="pesanan"></div>
     <div class="baris" id="pasar"></div>
     <div class="baris" id="dok">
@@ -259,7 +271,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <li><b>Istirahat</b> untuk mengambil kembali semua kartu yang sudah terpakai.</li>
   </ul>
   <p style="margin-top:10px">Pembuat room bisa membatasi waktu tiap giliran. Kalau waktu habis, Anda otomatis beristirahat dan giliran berpindah. Tanpa batas waktu, pemain yang diam lebih dari 90 detik bisa dilewati pemain lain.</p>
-  <p style="margin-top:10px">Kartu yang dimainkan lawan terlihat sebentar di atas tumpukan Pasar. Tombol 🔔 menyalakan atau mematikan efek suara di HP Anda saja.</p>
+  <p style="margin-top:10px">Kartu yang dimainkan lawan terlihat sebentar di atas tumpukan Pasar. Tombol ⚙️ mengatur volume efek suara dan voice di HP Anda saja.</p>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
   <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Di lobi, ketuk <b>Pindah tim</b> untuk ganti tim. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, pembuat room memilih: <b>Lanjut</b> (gilirannya dilewati, kartu dan poinnya tetap dihitung untuk timnya) atau <b>Akhiri</b> (poin langsung dibandingkan). Kalau satu tim habis keluar, tim lainnya menang.</p>
   <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
@@ -269,19 +281,31 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 </dialog>
 <dialog id="chat">
   <form id="formChat"><input id="teksChat" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Tulis pesan" aria-label="Pesan"><button class="tombol" id="kirimChat">Kirim</button></form>
-  <div class="kakiChat"><button class="tombol dua" id="tujuanChat"></button><span id="infoChat" role="status"></span><button class="tombol dua" id="tutupChat">Tutup</button></div>
+  <div class="kakiChat"><button class="tombol dua" id="tujuanChat"></button><span id="infoChat" role="status"></span><button class="tombol dua" id="tutupChat" autofocus>Tutup</button></div>
+  <div id="cepat" aria-label="Pesan cepat"></div>
   <ul id="isiChat"></ul>
+</dialog>
+<dialog id="setelan">
+  <h2>Setelan suara</h2>
+  <div class="volume"><button class="tombol dua" data-efek></button><label>Volume efek suara <input type="range" id="volEfek" min="0" max="100"></label></div>
+  <div class="obrolan">
+    <div class="volume"><button class="tombol dua" data-speaker></button><label>Volume voice teman <input type="range" id="volSuara" min="0" max="100"></label></div>
+    <p id="infoVol" hidden>Di iPhone, volume voice diatur dengan tombol volume HP.</p>
+    <div class="volume"><button class="tombol dua" data-mik></button><div><span id="infoMik"></span><meter id="levelMik" min="0" max="1" aria-label="Kekuatan suara mikrofon"></meter></div></div>
+    <ul id="statusVoice"></ul>
+  </div>
+  <div class="kaki"><button class="tombol" id="tutupSetelan">Tutup</button></div>
 </dialog>
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
 <script src="Game.js?v=5"></script>
 <script src="Pahlawan.js?v=2"></script>
-<script src="Suara.js?v=4"></script>
-<script src="Efek.js?v=2"></script>
-<script src="Chat.js?v=1"></script>
-<script src="Bot.js?v=2"></script>
-<script src="Latihan.js?v=2"></script>
+<script src="Suara.js?v=5"></script>
+<script src="Efek.js?v=3"></script>
+<script src="Chat.js?v=2"></script>
+<script src="Bot.js?v=3"></script>
+<script src="Latihan.js?v=3"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxCJe2MZXvEwyIqX-8RsVUP6bPZRq2YCSuYs6R4W3CXm4Ci4ZnmrDrNmqP_ryb6rCZk/exec';
 var AWAL = { room: (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 4), url: location.origin + location.pathname, kartu: KARTU, pesanan: PESANAN };
@@ -342,11 +366,13 @@ function panggil(q) {
 
 function kirim(q) {
   if (sibuk) return;
+  var dulu = S;
   sibuk = true; clearTimeout(timer); document.body.style.cursor = 'progress';
   if (S && S.fase === 'main') gambar();
   panggil(q).then(function (h) {
     if (h.salah) { pesan(h.salah); return S && panggil({ a: 'lihat', v: -1 }).then(terima); }
     terima(h);
+    if (latihan && latihan.petunjuk && /^(main|ambil|istirahat|penuhi|buang)$/.test(q.a)) nilaiLangkahku(dulu, q);
   }).catch(function () { pesan('Koneksi bermasalah. Coba lagi.'); }).then(function () {
     sibuk = false; document.body.style.cursor = ''; if (S) gambar(); jadwal();
   });
@@ -604,14 +630,19 @@ $('latihan').onclick = tanyaSandi;
 $('lawanBot').onclick = tanyaBot;
 document.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = bukaChat; });
 $('formChat').onsubmit = kirimChat;
+$('cepat').innerHTML = CEPAT.map(function (t) { return '<button>' + t + '</button>'; }).join('');
+$('cepat').onclick = function (e) { if (e.target.tagName === 'BUTTON') kirimTeks(e.target.textContent, true); };
 $('tutupChat').onclick = function () { $('chat').close(); };
-$('tujuanChat').onclick = function () { chat.tim = !chat.tim; gambarChat(); $('teksChat').focus(); };
+$('tujuanChat').onclick = function () { chat.tim = !chat.tim; gambarChat(); };
+$('tujuanChat').onmousedown = function (e) { e.preventDefault(); }; // kotak tulis tetap fokus, jadi papan ketik tidak menutup
 $('petunjuk').onclick = beriPetunjuk;
+$('nilai').onclick = rinciNilai;
 $('lewati').onclick = function () { kirim({ a: 'lewati' }); };
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
 
 function keDepan() {
   if ($('hasil').open) $('hasil').close();
+  $('setelan').close();
   hentiSuara();
   hentiLatihan();
   tutupChat();
@@ -716,6 +747,11 @@ $('bagikan').onclick = function () {
 };
 document.querySelectorAll('[data-speaker]').forEach(function (b) { b.onclick = tombolSpeaker; });
 document.querySelectorAll('[data-mik]').forEach(function (b) { b.onclick = tombolMik; });
+document.querySelectorAll('[data-setelan]').forEach(function (b) { b.onclick = bukaSetelan; });
+$('tutupSetelan').onclick = function () { $('setelan').close(); };
+$('volEfek').oninput = function () { aturVolEfek(+this.value); };
+$('volEfek').onchange = contohEfek;
+$('volSuara').oninput = function () { aturVolSuara(+this.value); };
 document.querySelectorAll('[data-keluar]').forEach(function (b) { b.onclick = tanyaKeluar; });
 document.querySelectorAll('[data-aturan]').forEach(function (b) { b.onclick = function () { $('aturan').showModal(); }; });
 
@@ -730,6 +766,8 @@ if (lama) panggil({ a: 'lihat', kode: lama, v: -1 }).then(function (h) {
   if (!S && !sibuk && !h.salah && h.saya >= 0) { terima(h); jadwal(); }
 }).catch(function () {});
 efekNyala = simpanan.ambil('jr_efek') !== '0';
+if (simpanan.ambil('jr_volefek')) volEfek = simpanan.ambil('jr_volefek') / 100;
+if (simpanan.ambil('jr_volsuara')) volSuara = simpanan.ambil('jr_volsuara') / 100;
 gambarEfek();
 </script>
 </body>

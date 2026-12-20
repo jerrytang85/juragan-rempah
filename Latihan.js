@@ -56,6 +56,7 @@ function mainLatihan() {
   var kode = JSON.parse(latihan.isi).kode;
   prosesLatihan({ a: 'ulang', kode: kode, token: token });
   muncul = {}; pindah = {}; datang = {};
+  tampilNilai(null);
   prosesLatihan({ a: 'mulai', kode: kode, token: token, waktu: 0 });
   var s = JSON.parse(latihan.isi);
   beriModal(s, latihan.tingkat, function (p) { return p.token !== token; });
@@ -65,6 +66,7 @@ function mainLatihan() {
 function hentiLatihan() {
   if (!latihan) return;
   clearTimeout(latihan.timer);
+  tampilNilai(null);
   latihan = null;
   document.body.classList.remove('latihan');
 }
@@ -87,23 +89,29 @@ function giliranBot() {
 function sebutPesanan(id) { return '<b>' + esc(PAHLAWAN[id][0]) + '</b>'; }
 function kubus(r) { return '<span class="isi">' + deret(r) + '</span>'; }
 function kubusPilih(pilih) { return kubus([0, 1, 2, 3].map(function (c) { return pilih.filter(function (x) { return x === c; }).length; })); }
+function sebutKartu(id) {
+  var k = ISI[id];
+  return k.naik ? 'naikkan rempah ' + k.naik + ' kali' : jumlah_(k.beri) ? 'tukar ' + kubus(k.beri) + ' menjadi ' + kubus(k.dapat) : 'panen ' + kubus(k.dapat);
+}
 function sebutLangkah(q) {
+  if (q.a === 'buang') return 'Buang ' + kubusPilih(q.pilih);
   if (q.a === 'penuhi') return 'Penuhi pesanan ' + sebutPesanan(q.id) + ' (' + q.poin + ' poin)';
   if (q.a === 'istirahat') return 'Istirahat, ambil kembali ' + q.n + ' kartu';
-  if (q.a === 'ambil') return 'Ambil kartu ke-' + (q.i + 1) + ' di Pasar' + (q.i ? ', bayar ' + kubusPilih(q.pilih) : ' (gratis)');
+  if (q.a === 'ambil') return 'Ambil kartu ke-' + (q.i + 1) + ' di Pasar: ' + sebutKartu(q.id) + (q.i ? ', bayar ' + kubusPilih(q.pilih) : ' (gratis)');
   var k = ISI[q.id], kali = function (r) { return r.map(function (x) { return x * q.n; }); };
   if (k.naik) return 'Naikkan ' + q.pilih.map(function (c) { return '<span class="isi">' + rempah(c) + '</span>→<span class="isi">' + rempah(c + 1) + '</span>'; }).join(', ');
   return jumlah_(k.beri) ? 'Tukar ' + kubus(kali(k.beri)) + ' menjadi ' + kubus(kali(k.dapat)) : 'Panen ' + kubus(k.dapat);
 }
-function alasanLangkah(x) {
+// v: keadaan saat langkah itu dipilih.
+function alasanLangkah(x, v) {
   var q = x.q, tujuan = x.rencana.filter(function (l) { return l.a === 'penuhi'; })[0], ke = x.rencana.indexOf(tujuan), o = [];
-  if (S.akhir) o.push('Ini putaran terakhir, jadi pilih yang langsung menambah poin paling banyak.');
+  if (v.akhir) o.push('Ini putaran terakhir, jadi pilih yang langsung menambah poin paling banyak.');
   else if (q.a === 'penuhi') o.push('Rempahnya sudah lengkap. Ambil sekarang sebelum didahului lawan.');
-  else if (q.a === 'ambil') o.push(x.rencana.slice(1).some(function (l) { return l.id === q.id && l.a === 'main'; }) ? 'Kartu ini langsung terpakai dalam rencana di bawah.' : 'Kartu ini bisa dipakai berulang kali, jadi makin awal diambil makin berguna.');
+  else if (q.a === 'ambil') o.push(x.rencana.slice(1).some(function (l) { return l.id === q.id && l.a === 'main'; }) ? 'Kartu ini langsung terpakai untuk rencana berikutnya.' : 'Kartu ini bisa dipakai berulang kali, jadi makin awal diambil makin berguna.');
   else if (q.a === 'istirahat') o.push('Kartu yang dibutuhkan untuk langkah berikutnya sudah terpakai, jadi ambil kembali dulu.');
   if (tujuan && ke > 0) {
     o.push('Sasarannya pesanan ' + sebutPesanan(tujuan.id) + ' (' + tujuan.poin + ' poin), ' + ke + ' giliran lagi.');
-    var lawan = S.pemain.filter(function (p, i) { return i !== S.saya && bisaBayar_(p.r, MINTA[tujuan.id]); }).map(function (p) { return esc(p.nama); });
+    var lawan = v.pemain.filter(function (p, i) { return i !== v.saya && bisaBayar_(p.r, MINTA[tujuan.id]); }).map(function (p) { return esc(p.nama); });
     if (lawan.length) o.push('Hati-hati, ' + lawan.join(' dan ') + ' sudah bisa mengambil pesanan itu lebih dulu.');
   }
   if (q.buang) o.push('Gudang akan kelebihan ' + q.buang + ' rempah; buang yang termurah.');
@@ -112,10 +120,11 @@ function alasanLangkah(x) {
 function beriPetunjuk() {
   var semua = pikir(S, KUAT_PETUNJUK[0], KUAT_PETUNJUK[1]), x = semua[0];
   if (!x) return;
+  latihan.dibantu = S.v;
   var q = x.q, lain = semua.filter(function (y) { return y.q.a !== q.a || y.q.id !== q.id; })[0];
   var sampai = x.rencana.findIndex(function (l) { return l.a === 'penuhi'; }), rencana = x.rencana.slice(0, sampai < 0 ? 3 : sampai + 1);
   tanya('💡 ' + (q.a === 'main' ? 'Mainkan kartu ini' : q.a === 'ambil' ? 'Ambil kartu' : q.a === 'penuhi' ? 'Penuhi pesanan' : 'Istirahat'), function () {
-    return '<div class="sebaris"><p><b>' + sebutLangkah(q) + '.</b></p>' + alasanLangkah(x) +
+    return '<div class="sebaris"><p><b>' + sebutLangkah(q) + '.</b></p>' + alasanLangkah(x, S) +
       (rencana.length > 1 ? '<p style="margin-bottom:2px">Rencananya:</p><ol>' + rencana.map(function (l, i) {
         // Rencana panjang diringkas: empat langkah pertama, lalu sasarannya.
         return rencana.length < 7 || i < 4 ? '<li>' + sebutLangkah(l) + '</li>' : i === rencana.length - 1 ? '<li value="' + (i + 1) + '">' + sebutLangkah(l) + '</li>' : '';
@@ -128,4 +137,38 @@ function beriPetunjuk() {
   if (!e) return;
   e.classList.add('saran');
   if (q.a === 'main') $('tangan').scrollLeft = e.offsetLeft - 40;
+}
+
+// ---------- Nilai langkah ----------
+var MUTU = [[80, 'hijau', '🟢', 'Bagus'], [60, 'kuning', '🟡', 'Lumayan'], [40, 'oranye', '🟠', 'Kurang'], [0, 'merah', '🔴', 'Keliru']];
+function mutuLangkah(persen) { return MUTU.filter(function (m) { return persen >= m[0]; })[0]; }
+function tampilNilai(x) {
+  latihan.nilai = x;
+  $('nilai').hidden = !x;
+  if (!x) return;
+  var m = mutuLangkah(x.persen);
+  $('nilai').className = 'tombol ' + m[1];
+  $('nilai').innerHTML = '<b>' + x.persen + '%</b> ' + m[3];
+  $('nilai').animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 350);
+}
+// v: keadaan sebelum melangkah. Langkah yang dipilih sesudah membuka petunjuk tidak dinilai.
+function nilaiLangkahku(v, q) {
+  if (!v.buang) tampilNilai(null);
+  if (latihan.dibantu === v.v) return;
+  var ini = latihan;
+  setTimeout(function () { // sesudah animasi kartu, karena menghitungnya bisa menahan layar sebentar
+    if (latihan !== ini || S.fase === 'main' && S.v < v.v) return;
+    var x = nilaiLangkah(v, q);
+    x.v = v;
+    if (v.buang && latihan.nilai && latihan.nilai.persen <= x.persen) return; // membuang masih giliran yang sama: yang terburuk yang ditampilkan
+    tampilNilai(x);
+  }, 700);
+}
+function rinciNilai() {
+  var x = latihan.nilai, m = mutuLangkah(x.persen), tepat = x.persen === 100;
+  tanya(m[2] + ' ' + x.persen + '% ' + m[3], function () {
+    return '<div class="sebaris"><p>Langkah Anda: <b>' + sebutLangkah(x.saya.q) + '.</b></p>' + (tepat ? '<p>Ini langkah terbaik yang saya temukan.</p>' : '<p>Lebih baik: <b>' + sebutLangkah(x.terbaik.q) + '.</b></p>') + alasanLangkah(tepat ? x.saya : x.terbaik, x.v) +
+      '<p><small>' + MUTU.map(function (m, i) { return m[2] + ' ' + m[0] + '–' + (i ? MUTU[i - 1][0] - 1 : 100) + '% ' + m[3]; }).join(' &nbsp; ') + '</small></p></div>';
+  }, '', null, 1, true);
+  $('aksi').scrollTop = 0;
 }

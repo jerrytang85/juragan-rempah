@@ -1,6 +1,7 @@
 // Obrolan tertulis di room. Pesan baru menumpang di polling 'lihat'; server hanya menyimpan 50 pesan terakhir di cache.
 var chat = { kode: '', isi: [], baru: 0, tim: false }; // isi: [{n, nama, teks, tim}], baru: belum dibaca, tim: kirim ke tim saja
-var waktuGelembung;
+var LAMA_GELEMBUNG = 8000;
+var CEPAT = ['Cepat jalan!', 'Tunggu sebentar', 'Bagus!', 'Saya incar pesanan itu', 'Hati-hati!', 'Semangat!', 'Maaf', 'Good game'];
 
 function chatAkhir(kode) { return chat.kode === kode && chat.isi.length ? chat.isi[chat.isi.length - 1].n : 0; }
 
@@ -12,22 +13,29 @@ function terimaChat(baru, kode) {
   baru = baru.filter(function (m) { return m.n > akhir; });
   if (!baru.length) return;
   chat.isi = chat.isi.concat(baru).slice(-50);
-  var lain = baru.filter(function (m) { return !S || m.nama !== S.pemain[S.saya].nama; }), m = lain[lain.length - 1];
-  if (!pertama && m && !$('chat').open) {
+  var lain = baru.filter(function (m) { return !S || m.nama !== S.pemain[S.saya].nama; });
+  if (!pertama) baru.slice(-4).forEach(gelembung);
+  if (!pertama && lain.length && !$('chat').open) {
     chat.baru += lain.length;
-    $('gelembung').innerHTML = '<b>' + esc(m.nama) + (m.tim ? ' (tim)' : '') + ':</b> ' + esc(m.teks);
-    $('gelembung').hidden = false;
-    clearTimeout(waktuGelembung);
-    waktuGelembung = setTimeout(function () { $('gelembung').hidden = true; }, 5000);
     bunyi('rempah');
   }
   gambarChat();
 }
 
+// Pesan melayang di atas meja seperti obrolan Mobile Legends; pesan sendiri juga tampil. Ketukan menembus ke kartu di bawahnya.
+function gelembung(m) {
+  var li = document.createElement('li'), p = S && S.pemain.filter(function (p) { return p.nama === m.nama; })[0];
+  if (S && S.tim && p) li.className = 't' + p.tim;
+  li.innerHTML = (m.tim ? '<i>[Tim]</i> ' : '') + '<b>' + esc(m.nama) + ':</b> ' + esc(m.teks);
+  $('gelembung').appendChild(li);
+  while ($('gelembung').children.length > 4) $('gelembung').firstChild.remove();
+  setTimeout(function () { li.remove(); }, LAMA_GELEMBUNG);
+}
+
 function gambarChat() {
   var bisaTim = S && S.tim && S.fase !== 'lobi', saya = S && S.pemain[S.saya].nama;
   if (!bisaTim) chat.tim = false;
-  document.querySelectorAll('[data-chat]').forEach(function (b) { b.innerHTML = '💬 Chat' + (chat.baru ? ' <span class="angka">' + chat.baru + '</span>' : ''); });
+  document.querySelectorAll('[data-chat]').forEach(function (b) { b.classList.toggle('adaPesan', chat.baru > 0); b.innerHTML = '💬 Chat' + (chat.baru ? ' <span class="angka">' + chat.baru + '</span>' : ''); });
   $('tujuanChat').hidden = !bisaTim;
   $('tujuanChat').textContent = chat.tim ? 'Ke: Tim saja' : 'Ke: Semua';
   $('tujuanChat').classList.toggle('nyala', chat.tim);
@@ -37,23 +45,24 @@ function gambarChat() {
 
 function bukaChat() {
   chat.baru = 0;
-  $('gelembung').hidden = true;
   $('infoChat').textContent = '';
   gambarChat();
-  $('chat').showModal();
-  $('teksChat').focus();
+  $('chat').showModal(); // di meja fokus ke Tutup (autofocus), supaya papan ketik tidak menutupi pesan cepat
+  if (S.fase === 'lobi') $('teksChat').focus();
 }
 
 function kirimChat(e) {
   e.preventDefault();
   $('teksChat').focus(); // papan ketik HP tetap terbuka setelah tombol Kirim diketuk
-  var teks = $('teksChat').value.trim();
+  kirimTeks($('teksChat').value.trim());
+}
+function kirimTeks(teks, cepat) {
   if (!teks || $('kirimChat').disabled) return;
   $('kirimChat').disabled = true;
   $('infoChat').textContent = 'Mengirim...';
   panggil({ a: 'chat', teks: teks, tim: chat.tim }).then(function (h) {
     if (h.salah) return h.salah;
-    if ($('teksChat').value.trim() === teks) $('teksChat').value = '';
+    if (cepat) $('chat').close(); else if ($('teksChat').value.trim() === teks) $('teksChat').value = '';
   }).catch(function () { return 'Pesan belum terkirim. Coba lagi.'; }).then(function (salah) {
     $('infoChat').textContent = salah || '';
     $('kirimChat').disabled = false;
@@ -62,7 +71,7 @@ function kirimChat(e) {
 
 function tutupChat() {
   if ($('chat').open) $('chat').close();
-  $('gelembung').hidden = true;
+  $('gelembung').innerHTML = '';
   $('teksChat').value = '';
   chat = { kode: '', isi: [], baru: 0, tim: false };
   gambarChat();

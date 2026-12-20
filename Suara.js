@@ -1,6 +1,7 @@
 // Obrolan suara: setiap pasang pemain tersambung langsung (WebRTC), pesan penyambung lewat server room.
 // Server perantara (TURN) untuk jaringan yang memblokir sambungan langsung dikirim server room kalau sudah diisi (lihat Code.js).
 var ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+var volSuara = 1; // volume suara teman, 0 sampai 1
 var suara = null; // { sid, kode, bisu, dengar, trek (mikrofon, kosong sebelum diizinkan), anggota, peer: {sid: {pc, audio, id, batas}}, gagal: {sid: n}, antre: [] }
 
 function acakHex() { return Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
@@ -121,6 +122,7 @@ function buatPeer(sid, id) {
     peer.audio.autoplay = true;
     peer.audio.setAttribute('playsinline', '');
     peer.audio.muted = !suara.dengar;
+    peer.audio.volume = volSuara * volSuara;
     peer.audio.srcObject = new MediaStream([e.track]);
     document.body.appendChild(peer.audio);
     peer.audio.play().catch(function (e) { if (e.name === 'NotAllowedError') pesan('Ketuk layar sekali supaya suara teman terdengar.'); });
@@ -210,6 +212,7 @@ function gambarSuara() {
     b.setAttribute('aria-pressed', bicara);
     b.setAttribute('aria-label', 'Mikrofon');
   });
+  if ($('setelan').open) gambarSetelan();
   if (S) gambar();
 }
 
@@ -231,3 +234,40 @@ setInterval(function () {
   }).catch(function () {});
 }, 300);
 function tandaBicara(sid, ya) { document.querySelectorAll('[data-sid="' + sid + '"]').forEach(function (e) { e.classList.toggle('bicara', ya); }); }
+
+// ---------- Setelan suara ----------
+var ukurMik = null; // { trek, ctx, alat, data }
+function aturVolSuara(n) { // 0 sampai 100
+  volSuara = n / 100;
+  simpanan.taruh('jr_volsuara', n);
+  if (suara) Object.keys(suara.peer).forEach(function (sid) { var a = suara.peer[sid].audio; if (a) a.volume = volSuara * volSuara; });
+}
+function gambarSetelan() {
+  var lain = suara ? suara.anggota.filter(function (a) { return a.sid !== suara.sid; }) : [], bicara = suara && suara.trek && !suara.bisu;
+  isi('statusVoice', !suara ? '<li>Browser ini tidak mendukung voice. Buka link di Chrome atau Safari.</li>' : !lain.length ? '<li>Belum ada teman lain yang membuka room ini.</li>' : lain.map(function (a) {
+    return '<li><b>' + esc(a.nama) + '</b>: ' + (tersambung(a.sid) ? '✅ tersambung, mik ' + (a.bisu ? 'mati' : 'nyala') : suara.gagal[a.sid] >= 2 ? '⚠️ gagal, jaringan Anda atau dia memblokir. Coba ganti Wi-Fi atau data seluler.' : '⏳ sedang menyambung') + '</li>';
+  }).join(''));
+  $('infoMik').textContent = bicara ? 'Dipakai: ' + (suara.trek.label || 'mikrofon bawaan') + '. Coba bicara, garis di bawah harus bergerak.' : 'Nyalakan Mik untuk mengetesnya.';
+  $('levelMik').hidden = !bicara;
+}
+function bukaSetelan() {
+  $('volEfek').value = efekNyala ? Math.round(volEfek * 100) : 0;
+  $('volSuara').value = Math.round(volSuara * 100);
+  var a = document.createElement('audio'); a.volume = .5; // iPhone menolak volume per halaman
+  $('volSuara').disabled = a.volume === 1; $('infoVol').hidden = a.volume !== 1;
+  gambarSetelan();
+  $('setelan').showModal();
+  var jam = setInterval(function () {
+    if (!$('setelan').open) { clearInterval(jam); if (ukurMik) ukurMik.ctx.close(); ukurMik = null; return; }
+    var trek = suara && suara.trek;
+    if (!trek || !window.AudioContext) return;
+    if (!ukurMik || ukurMik.trek !== trek) {
+      if (ukurMik) ukurMik.ctx.close();
+      var ctx = new AudioContext(), alat = ctx.createAnalyser();
+      ctx.createMediaStreamSource(new MediaStream([trek])).connect(alat);
+      ukurMik = { trek: trek, ctx: ctx, alat: alat, data: new Uint8Array(alat.fftSize) };
+    }
+    ukurMik.alat.getByteTimeDomainData(ukurMik.data);
+    $('levelMik').value = Math.min(1, 3 * Math.max.apply(null, Array.from(ukurMik.data, function (x) { return Math.abs(x - 128) / 128; })));
+  }, 100);
+}

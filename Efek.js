@@ -1,7 +1,7 @@
 // Efek suara, layar tetap nyala, dan animasi langkah. Dipakai index.html (S, $, simpanan, deret, total).
 
 // ---------- Efek suara: nada dibuat langsung oleh browser, tanpa file ----------
-var efekNyala = true, audio = null; // pilihan tersimpan dibaca di akhir index.html
+var efekNyala = true, volEfek = 1, audio = null; // pilihan tersimpan dibaca di akhir index.html
 // [frekuensi, mulai (detik), lama (detik)]
 var NADA = {
   giliran: [[880, 0, .2], [1175, .2, .4]],
@@ -13,12 +13,12 @@ var NADA = {
   selesai: [[784, 0, .3], [659, .25, .3], [523, .5, .6]]
 };
 function bunyi(nama, tunda) {
-  if (!efekNyala || !audio || audio.state !== 'running' || document.hidden) return;
+  if (!efekNyala || !volEfek || !audio || audio.state !== 'running' || document.hidden) return;
   NADA[nama].forEach(function (n) {
     var t = audio.currentTime + (tunda || 0) / 1000 + n[1], o = audio.createOscillator(), g = audio.createGain();
     o.type = 'triangle'; o.frequency.value = n[0];
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(.45, t + .008); // speaker HP kecil: nada pendek, rendah, atau pelan tidak terdengar
+    g.gain.linearRampToValueAtTime(.45 * volEfek * volEfek, t + .008); // speaker HP kecil: nada pendek, rendah, atau pelan tidak terdengar
     g.gain.exponentialRampToValueAtTime(.001, t + n[2] + .06);
     o.connect(g).connect(audio.destination);
     o.start(t); o.stop(t + n[2] + .08);
@@ -33,6 +33,14 @@ function siapkanAudio() {
   if (audio.state !== 'running') return audio.resume().catch(function () {});
 }
 document.addEventListener('click', siapkanAudio, true);
+function contohEfek() { Promise.resolve(siapkanAudio()).then(function () { bunyi('pesanan'); }); } // sekaligus untuk mengecek volume
+function aturVolEfek(n) { // 0 sampai 100
+  volEfek = n / 100;
+  efekNyala = n > 0;
+  simpanan.taruh('jr_volefek', n);
+  simpanan.taruh('jr_efek', efekNyala ? '1' : '0');
+  gambarEfek();
+}
 function gambarEfek() {
   document.querySelectorAll('[data-efek]').forEach(function (b) {
     b.innerHTML = '<span' + (efekNyala ? '' : ' class="coret"') + '>🔔</span><span class="kata"> Efek suara: ' + (efekNyala ? 'nyala' : 'mati') + '</span>';
@@ -40,9 +48,10 @@ function gambarEfek() {
     b.setAttribute('aria-label', 'Efek suara');
     b.onclick = function () {
       efekNyala = !efekNyala;
+      if (efekNyala && !volEfek) return $('volEfek').value = 100, aturVolEfek(100), contohEfek();
       simpanan.taruh('jr_efek', efekNyala ? '1' : '0');
       gambarEfek();
-      Promise.resolve(siapkanAudio()).then(function () { bunyi('pesanan'); }); // contoh bunyi, sekaligus untuk mengecek volume
+      contohEfek();
     };
   });
 }
