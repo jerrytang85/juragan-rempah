@@ -10,7 +10,7 @@ var KARTU = ['>11', '^2', // dua kartu awal setiap pemain
 var PESANAN = ['1122', '1133', '2222', '1144', '2233', '1333', '2224', '2244', '3333', '1344', '3344', '2444', '4444',
   '11222', '11133', '22233', '22333', '11444', '22244', '33344', '33444', '22444', '33333', '44444',
   '1123', '1234', '1124', '1334', '2234', '2344', '11234', '12234', '12334', '12344', '112233', '223344'];
-var MUAT = 10, MAKS_PEMAIN = 5, TARGET_TIM = 10, WAKTU_MIN = 15, WAKTU_MAKS = 120;
+var MUAT = 10, MAKS_PEMAIN = 5, MAKS_PENONTON = 5, TARGET_TIM = 10, WAKTU_MIN = 15, WAKTU_MAKS = 120;
 // Giliran baru terlihat di HP lawan beberapa detik kemudian (polling), dan langkah di detik terakhir butuh waktu sampai ke server.
 var JEDA_LIHAT = 4000, JEDA_KIRIM = 2000;
 var JEDA_PUTUS = 60000; // mode tim: kalau pilihan lanjut/akhiri tidak dijawab selama ini, permainan dilanjutkan
@@ -230,13 +230,17 @@ function keluar_(s, i) {
   }
 }
 
-// Yang boleh dilihat satu pemain: tanpa token, urutan dek, atau isi tangan dan poin lawan.
+// Penonton tidak menaikkan s.v, supaya yang datang dan pergi tidak membatalkan langkah pemain.
+function penonton_(s) { return s.penonton || []; }
+function namaPenonton_(s) { return penonton_(s).map(function (p) { return p.nama; }); }
+
+// Yang boleh dilihat satu pemain: tanpa token, urutan dek, atau isi tangan dan poin lawan. Penonton tidak melihat tangan siapa pun.
 function tampilan_(s, token, sekarang) {
-  var selesai = s.fase === 'selesai', aku = s.pemain.filter(function (p) { return p.token === token; })[0];
+  var selesai = s.fase === 'selesai', aku = s.pemain.filter(function (p) { return p.token === token; })[0], tamu = penonton_(s).filter(function (p) { return p.token === token; })[0];
   return {
     kode: s.kode, v: s.v, fase: s.fase, giliran: s.giliran, buang: s.buang, target: s.target, akhir: !!s.akhir, log: s.log,
     pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, aksi: s.aksi || null, tim: !!s.tim, juara: s.tim && selesai ? s.juara : null, bubar: !!s.bubar, jeda: s.jeda ? pemutus_(s) : null,
-    saya: s.pemain.map(function (p) { return p.token; }).indexOf(token),
+    saya: s.pemain.map(function (p) { return p.token; }).indexOf(token), nonton: tamu ? tamu.nama : null, penonton: namaPenonton_(s),
     pemain: s.pemain.map(function (p) {
       var milik = p.token === token;
       return {
@@ -259,14 +263,14 @@ var UMUR_SUARA = 40000;
 function suara_(s, q, sekarang, gudang) {
   var sid = String(q.sid || '');
   if (!/^[a-f0-9]{16}$/.test(sid)) tolak_('Sesi suara tidak sah.');
-  var kotak = gudang.bacaSuara(s.kode) || { anggota: {}, pesan: [] }, token = String(q.token);
+  var kotak = gudang.bacaSuara(s.kode) || { anggota: {}, pesan: [] }, token = String(q.token), hadir = s.pemain.concat(penonton_(s));
   Object.keys(kotak.anggota).forEach(function (x) {
-    var a = kotak.anggota[x], masih = s.pemain.some(function (p) { return p.token === a.token; });
+    var a = kotak.anggota[x], masih = hadir.some(function (p) { return p.token === a.token; });
     if (!masih || a.token === token || sekarang - a.t > UMUR_SUARA) delete kotak.anggota[x];
   });
   if (!q.henti) {
     kotak.anggota[sid] = { token: token, t: sekarang, bisu: !!q.bisu };
-    (Array.isArray(q.kirim) ? q.kirim : []).slice(0, 8).forEach(function (p) {
+    (Array.isArray(q.kirim) ? q.kirim : []).slice(0, 12).forEach(function (p) {
       if (p && typeof p.isi === 'string' && p.isi.length < 12000) kotak.pesan.push({ dari: sid, ke: String(p.ke), isi: p.isi });
     });
   }
@@ -279,22 +283,23 @@ function suara_(s, q, sekarang, gudang) {
     pesan: untukku.map(function (p) { return { dari: p.dari, isi: p.isi }; }),
     anggota: Object.keys(kotak.anggota).map(function (x) {
       var a = kotak.anggota[x];
-      return { sid: x, bisu: a.bisu, nama: s.pemain.filter(function (p) { return p.token === a.token; })[0].nama };
+      return { sid: x, bisu: a.bisu, nama: hadir.filter(function (p) { return p.token === a.token; })[0].nama };
     })
   };
 }
 
 // Obrolan tertulis. Disimpan terpisah dari keadaan permainan, supaya pesan tidak membatalkan langkah yang sedang dikirim.
 function chatUntuk_(s, saya, sejak, gudang) {
-  return (gudang.bacaChat(s.kode) || []).filter(function (m) { return m.n > sejak && (m.tim === undefined || m.tim === s.pemain[saya].tim); })
-    .map(function (m) { return { n: m.n, nama: m.nama, teks: m.teks, tim: m.tim !== undefined }; });
+  return (gudang.bacaChat(s.kode) || []).filter(function (m) { return m.n > sejak && (m.tim === undefined || saya >= 0 && m.tim === s.pemain[saya].tim); })
+    .map(function (m) { return { n: m.n, nama: m.nama, teks: m.teks, tim: m.tim !== undefined, nonton: m.nonton }; });
 }
-function chat_(s, saya, q, sekarang, gudang) {
+function chat_(s, saya, tamu, q, sekarang, gudang) {
   var teks = String(q.teks || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!teks) tolak_('Tulis pesannya dulu.');
   var semua = gudang.bacaChat(s.kode) || [], akhir = semua.length ? semua[semua.length - 1].n : 0;
-  var m = { n: Math.max(akhir + 1, sekarang), nama: s.pemain[saya].nama, teks: teks };
-  if (q.tim === true && s.tim && s.fase !== 'lobi') m.tim = s.pemain[saya].tim;
+  var m = { n: Math.max(akhir + 1, sekarang), nama: tamu ? tamu.nama : s.pemain[saya].nama, teks: teks };
+  if (tamu) m.nonton = true;
+  if (q.tim === true && !tamu && s.tim && s.fase !== 'lobi') m.tim = s.pemain[saya].tim;
   gudang.tulisChat(s.kode, semua.concat(m).slice(-50));
   return { chat: chatUntuk_(s, saya, +q.c || 0, gudang) };
 }
@@ -322,13 +327,14 @@ function proses(q, gudang) {
       if (!s && q.a === 'suara') return { berhenti: true };
       if (!s) tolak_('Room tidak ditemukan atau sudah kedaluwarsa.');
     }
-    var saya = s.pemain.map(function (p) { return p.token; }).indexOf(token);
+    var saya = s.pemain.map(function (p) { return p.token; }).indexOf(token), tamu = penonton_(s).filter(function (p) { return p.token === token; })[0];
 
-    if (q.a === 'suara') return saya < 0 ? { berhenti: true } : suara_(s, q, sekarang, gudang);
-    if (q.a === 'chat') return saya < 0 ? tolak_('Anda bukan pemain di room ini.') : chat_(s, saya, q, sekarang, gudang);
+    if (q.a === 'suara') return saya < 0 && !tamu ? { berhenti: true } : suara_(s, q, sekarang, gudang);
+    if (q.a === 'chat') return saya < 0 && !tamu ? tolak_('Anda tidak ada di room ini.') : chat_(s, saya, tamu, q, sekarang, gudang);
     if (q.a === 'lihat') {
       var h = q.v === s.v ? { sama: true, sisa: s.tenggat - sekarang } : tampilan_(s, token, sekarang);
-      if (saya >= 0 && q.c !== undefined) h.chat = chatUntuk_(s, saya, +q.c || 0, gudang);
+      h.penonton = namaPenonton_(s);
+      if ((saya >= 0 || tamu) && q.c !== undefined) h.chat = chatUntuk_(s, saya, +q.c || 0, gudang);
       return h;
     }
     if (q.a === 'keluar') {
@@ -337,15 +343,26 @@ function proses(q, gudang) {
         if (s.fase === 'selesai') s.pemain[saya].token = '';
         else keluar_(s, saya);
         simpan_(s, sekarang, gudang);
+      } else if (tamu) {
+        s.penonton.splice(s.penonton.indexOf(tamu), 1);
+        gudang.tulis(s);
       }
       return { keluar: true };
     }
     if (q.a === 'buat' || q.a === 'gabung') {
-      if (saya >= 0) return tampilan_(s, token, sekarang);
+      var menonton = q.a === 'gabung' && (q.nonton === true || s.fase !== 'lobi'); // permainan sudah berjalan: hanya bisa menonton
+      if (saya >= 0 || tamu && menonton) return tampilan_(s, token, sekarang);
       if (!nama) tolak_('Isi nama dulu.');
-      if (s.fase !== 'lobi') tolak_('Permainan di room ini sudah dimulai.');
-      if (s.pemain.length >= (s.tim ? 4 : MAKS_PEMAIN)) tolak_('Room sudah penuh.');
-      if (s.pemain.some(function (p) { return p.nama.toLowerCase() === nama.toLowerCase(); })) tolak_('Nama itu sudah dipakai di room ini.');
+      if (menonton && penonton_(s).length >= MAKS_PENONTON) tolak_('Penonton di room ini sudah penuh.');
+      if (!menonton && s.pemain.length >= (s.tim ? 4 : MAKS_PEMAIN)) tolak_('Room sudah penuh.' + (tamu ? '' : ' Anda masih bisa menonton.'));
+      // Kursi kosong tidak dihitung: yang keluar boleh kembali menonton dengan nama yang sama.
+      if (s.pemain.concat(penonton_(s)).some(function (p) { return p.token && p !== tamu && p.nama.toLowerCase() === nama.toLowerCase(); })) tolak_('Nama itu sudah dipakai di room ini.');
+      if (menonton) {
+        s.penonton = penonton_(s).concat({ nama: nama, token: token });
+        gudang.tulis(s);
+        return tampilan_(s, token, sekarang);
+      }
+      if (tamu) s.penonton.splice(s.penonton.indexOf(tamu), 1); // penonton ikut main
       s.pemain.push({ nama: nama, token: token, r: [0, 0, 0, 0], tangan: [0, 1], pakai: [], poin: [], emas: 0, perak: 0, tim: anggotaTim_(s, 0).length <= anggotaTim_(s, 1).length ? 0 : 1 });
     } else {
       if (saya < 0) tolak_('Anda bukan pemain di room ini.');

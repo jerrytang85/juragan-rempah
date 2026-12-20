@@ -149,6 +149,7 @@ dialog input { background:#fff; }
 .volume { display:grid; grid-template-columns:124px minmax(0,1fr); gap:12px; align-items:center; margin-bottom:10px; font-size:.9rem; } .volume .tombol { padding:4px 6px; font-size:.82rem; }
 .volume input { min-height:34px; padding:0; border:0; background:none; accent-color:#1f6f5c; } .volume input:disabled { opacity:.4; } #levelMik { width:100%; height:14px; } #statusVoice { list-style:none; padding:0; font-size:.9rem; }
 body.latihan .obrolan { display:none; }
+.ringkas { flex:none; align-self:center; display:grid; gap:2px; padding:6px 10px; border:1px solid var(--garis); border-radius:8px; font-size:.75rem; line-height:1.25; } .ringkas.aktif { border-color:var(--aksi); } .sisa .dua { display:flex; gap:4px; } .sisa .dua .koin { width:28px; height:28px; } .sisa small { font-size:.66rem; line-height:1.1; white-space:nowrap; }
 .saran { box-shadow:0 0 0 4px #35c759, 0 0 16px 4px #35c759 !important; }
 #pelatih { display:flex; gap:5px; } #petunjuk { flex:1; } #petunjuk:has(+ #nilai:not([hidden])) span { display:none; } #nilai { flex:3; white-space:nowrap; } #samping #pelatih .tombol { padding:2px 4px; }
 #nilai.hijau { background:#35c759; } #nilai.kuning { background:#ffd93b; } #nilai.oranye { background:#ff9a3c; } #nilai.merah { background:#d8392b; color:#fff; }
@@ -208,6 +209,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
     <label>Nama Anda <input id="nama" maxlength="16" autocomplete="nickname"></label>
     <label>Kode room dari teman <input id="kode" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
     <button class="tombol" id="gabung">Gabung room</button>
+    <button class="tombol dua" id="tonton">👁 Tonton room</button>
     <button class="tombol dua" id="buat">Buat room baru</button>
     <button class="tombol dua" id="lawanBot">Lawan bot</button>
     <button class="tombol dua" id="latihan">Mode latihan</button>
@@ -217,6 +219,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
     <button class="tombol dua" id="bagikan">Bagikan link ke teman</button>
     <label id="linkKotak" hidden>Salin link ini <input id="link" readonly></label>
     <div>Pemain yang sudah masuk:<ol id="daftar"></ol></div>
+    <p id="penonton"></p>
     <p>Permainan tampil mendatar, jadi miringkan HP Anda setelah mulai.</p>
     <div id="atur">
       <label class="saklar"><input type="checkbox" id="pakaiWaktu" checked> Batasi waktu tiap giliran</label>
@@ -225,6 +228,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
       <label class="saklar"><input type="checkbox" id="pakaiTim"> Mode tim 2 lawan 2</label>
     </div>
     <p id="infoWaktu"></p>
+    <button class="tombol" id="ikutMain">Ikut main</button>
     <button class="tombol" id="mulai">Mulai main</button>
     <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
     <button class="tombol dua" data-chat></button>
@@ -276,6 +280,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
   <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Di lobi, ketuk <b>Pindah tim</b> untuk ganti tim. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, pembuat room memilih: <b>Lanjut</b> (gilirannya dilewati, kartu dan poinnya tetap dihitung untuk timnya) atau <b>Akhiri</b> (poin langsung dibandingkan). Kalau satu tim habis keluar, tim lainnya menang.</p>
   <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
   <p style="margin-top:10px"><b>💬 Chat</b> untuk mengirim pesan tertulis ke semua pemain di room. Di mode tim, ketuk <b>Ke: Semua</b> untuk mengganti tujuan ke tim Anda saja.</p>
+  <p style="margin-top:10px"><b>👁 Menonton:</b> isi kode room lalu ketuk <b>Tonton room</b>. Kalau permainan sudah berjalan, yang masuk otomatis menjadi penonton. Penonton melihat meja dan bisa ikut chat dan voice, tetapi tidak melihat isi tangan pemain. Di lobi ronde berikutnya, penonton bisa ketuk <b>Ikut main</b>.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
 </dialog>
@@ -299,11 +304,11 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
-<script src="Game.js?v=5"></script>
+<script src="Game.js?v=6"></script>
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=5"></script>
 <script src="Efek.js?v=3"></script>
-<script src="Chat.js?v=2"></script>
+<script src="Chat.js?v=3"></script>
 <script src="Bot.js?v=3"></script>
 <script src="Latihan.js?v=3"></script>
 <script>
@@ -372,6 +377,7 @@ function kirim(q) {
   panggil(q).then(function (h) {
     if (h.salah) { pesan(h.salah); return S && panggil({ a: 'lihat', v: -1 }).then(terima); }
     terima(h);
+    if (!dulu && q.a === 'gabung' && !q.nonton && S && S.nonton) pesan('Permainan sudah berjalan, jadi Anda menonton.');
     if (latihan && latihan.petunjuk && /^(main|ambil|istirahat|penuhi|buang)$/.test(q.a)) nilaiLangkahku(dulu, q);
   }).catch(function () { pesan('Koneksi bermasalah. Coba lagi.'); }).then(function () {
     sibuk = false; document.body.style.cursor = ''; if (S) gambar(); jadwal();
@@ -380,8 +386,14 @@ function kirim(q) {
 
 function terima(h) {
   if (h.salah) return pesan(h.salah);
-  if (h.keluar || h.saya < 0) return keDepan();
+  if (h.keluar || h.saya < 0 && !h.nonton) return keDepan();
   if (h.sisa !== undefined) tenggat = Date.now() + h.sisa;
+  if (S && S.kode === (h.kode || S.kode) && h.penonton && String(h.penonton) !== String(S.penonton)) {
+    var datangNonton = h.penonton.filter(function (n) { return n !== h.nonton && S.penonton.indexOf(n) < 0; });
+    if (datangNonton.length) pesan('👁 ' + datangNonton.join(', ') + ' menonton');
+    S.penonton = h.penonton;
+    if (h.sama) gambar();
+  }
   if (h.sama) return;
   if (S && h.kode === S.kode && h.v < S.v) return;
   var baru = !S || S.fase !== h.fase || S.giliran !== h.giliran, diajak = S && S.fase === 'selesai' && h.fase === 'lobi' && !sibuk;
@@ -428,6 +440,7 @@ document.addEventListener('visibilitychange', function () {
 var tenggat = 0, lapor = 0;
 var jam = setInterval(function () {
   if (!S || S.fase !== 'main') return;
+  if (S.nonton && (S.jeda != null || !S.waktu)) return; // yang melewati hanya pemain
   if (S.jeda != null) { if (tenggat - Date.now() > -2200) return; } // menunggu pilihan lanjut atau akhiri
   else if (!S.waktu) { $('lewati').hidden = S.giliran === S.saya || tenggat - Date.now() > -2200; return; } // timer dimatikan
   var sisa = tenggat - Date.now(), detik = Math.max(0, Math.min(S.waktu, Math.ceil(sisa / 1000)));
@@ -436,7 +449,7 @@ var jam = setInterval(function () {
     if (detik && detik <= 5 && S.giliran === S.saya) bunyi('detik');
   }
   $('waktu').className = detik <= 10 ? 'gawat' : '';
-  if (sisa < (S.giliran === S.saya ? -2200 : -3500) && !sibuk && !document.hidden && Date.now() - lapor > 3000) {
+  if (sisa < (S.giliran === S.saya ? -2200 : -3500) && !sibuk && !S.nonton && !document.hidden && Date.now() - lapor > 3000) {
     lapor = Date.now();
     var kode = S.kode;
     panggil({ a: 'lewati' }).then(function (h) { if (!h.salah && !sibuk && S && S.kode === kode) terima(h); }).catch(function () {});
@@ -457,9 +470,13 @@ function gambar() {
     var baris = S.pemain.map(function (p, i) { var teks = esc(p.nama) + (i === S.saya ? ' (Anda)' : '') + (i === 0 ? ', pembuat room' : '') + ' ' + ikonSuara(p.nama) + (S.ronde && p.menang ? ' 🏆 ' + p.menang + ' menang' : '');
       return tim ? '<li class="t' + p.tim + '"><span>' + teks + '</span>' + (pembuat || i === S.saya ? '<button class="tombol dua" data-pindah="' + i + '" aria-label="Pindahkan ' + esc(p.nama) + ' ke tim lain">Pindah tim</button>' : '') + '</li>' : '<li>' + teks + '</li>'; });
     isi('daftar', tim ? [0, 1].map(function (t) { return '<li class="judul t' + t + '">' + NAMA_TIM[t] + ' (' + anggota[t] + '/2)</li>' + baris.filter(function (_, i) { return S.pemain[i].tim === t; }).join(''); }).join('') : baris.join(''));
+    $('penonton').hidden = !S.penonton.length;
+    isi('penonton', '👁 Menonton: ' + S.penonton.map(function (x) { return esc(x) + (x === S.nonton ? ' (Anda)' : '') + ikonSuara(x); }).join(', '));
+    $('ikutMain').hidden = !S.nonton; $('ikutMain').disabled = sibuk || n >= (S.tim ? 4 : 5);
+    $('ikutMain').textContent = $('ikutMain').disabled && !sibuk ? 'Room sudah penuh, Anda menonton' : 'Ikut main';
     $('atur').hidden = $('mulai').hidden = !pembuat;
     $('infoWaktu').hidden = pembuat;
-    $('infoWaktu').textContent = (S.waktu ? 'Waktu per giliran: ' + S.waktu + ' detik.' : 'Giliran tanpa batas waktu.') + (S.ronde ? ' Skor antar ronde dihitung.' : '') + (S.tim ? ' Mode tim 2 lawan 2.' : '') + ' Menunggu ' + S.pemain[0].nama + ' memulai permainan.';
+    $('infoWaktu').textContent = (S.waktu ? 'Waktu per giliran: ' + S.waktu + ' detik.' : 'Giliran tanpa batas waktu.') + (S.ronde ? ' Skor antar ronde dihitung.' : '') + (S.tim ? ' Mode tim 2 lawan 2.' : '') + (n ? ' Menunggu ' + S.pemain[0].nama + ' memulai permainan.' : ' Semua pemain sudah keluar.');
     if (!pembuat) pilihWaktu = pilihRonde = null;
     if (pilihRonde === null) $('pakaiRonde').checked = S.ronde;
     if (pilihWaktu === null) {
@@ -471,7 +488,8 @@ function gambar() {
     $('mulai').textContent = tim ? (n < 4 ? 'Menunggu pemain (' + n + '/4)' : n > 4 ? 'Mode tim hanya untuk 4 pemain' : anggota[0] !== 2 ? 'Tiap tim harus 2 orang' : 'Mulai 2 lawan 2') : n < 2 ? 'Menunggu teman masuk...' : 'Mulai dengan ' + n + ' pemain';
     return;
   }
-  var saya = S.pemain[S.saya], jeda = S.fase === 'main' && S.jeda != null, giliran = S.fase === 'main' && !jeda && S.giliran === S.saya, boleh = giliran && !S.buang && !sibuk;
+  var bicara = S.penonton.filter(function (n) { return suara && suara.anggota.some(function (a) { return a.nama === n && !a.bisu; }); }); // penonton yang miknya menyala
+  var saya = sudut(), jeda = S.fase === 'main' && S.jeda != null, giliran = S.fase === 'main' && !jeda && S.giliran === S.saya, boleh = giliran && !S.buang && !sibuk;
   // Kartu yang tidak bisa dipakai tetap bisa diketuk, supaya alasannya muncul (lihat alasan()).
   function kartu(aksi, i, bisa, kelas, kunci, isi) {
     var b = gerak(S.kode + kunci), sorot = aksi === 'penuhi';
@@ -482,14 +500,14 @@ function gambar() {
   $('waktu').hidden = S.fase !== 'main' || !S.waktu || jeda;
   $('lewati').hidden = true; // dimunculkan oleh hitung mundur
   $('petunjuk').hidden = !latihan || !latihan.petunjuk || S.fase !== 'main'; $('petunjuk').disabled = !boleh;
-  $('lagi').hidden = S.fase !== 'selesai'; $('lagi').disabled = sibuk;
+  $('lagi').hidden = S.fase !== 'selesai' || !!S.nonton; $('lagi').disabled = sibuk;
   $('teksStatus').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : jeda ? 'Menunggu pilihan ' + (S.jeda === S.saya ? 'Anda' : S.pemain[S.jeda].nama) : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
   document.title = giliran ? 'Giliran Anda! Juragan Rempah' : 'Juragan Rempah';
   $('kejadian').textContent = S.log[0] || '';
 
   $('skorTim').hidden = !S.tim;
   if (S.tim) isi('skorTim', [saya.tim, 1 - saya.tim].map(function (t, i) {
-    return '<div class="t' + t + '">' + (i ? 'Lawan' : 'Tim') + ' <b>' + S.pemain.reduce(function (n, p) { return n + (p.tim === t ? p.nPoin : 0); }, 0) + '/' + S.target + '</b></div>';
+    return '<div class="t' + t + '">' + (S.nonton ? NAMA_TIM[t].slice(4) : i ? 'Lawan' : 'Tim') + ' <b>' + S.pemain.reduce(function (n, p) { return n + (p.tim === t ? p.nPoin : 0); }, 0) + '/' + S.target + '</b></div>';
   }).join(''));
   $('pemain').className = S.tim ? 'tim' : '';
   isi('pemain', S.pemain.map(function (p, i) {
@@ -501,18 +519,22 @@ function gambar() {
     var bonus = i === 0 && S.emas ? koin(3, false, '+') : S.perak && i === (S.emasHabis ? 0 : 1) ? koin(1, true, '+') : '';
     return kartu('penuhi', i, boleh && cukup(saya.r, b), 'tokoh', 'p' + id, '<span class="jendela">' + foto(id) + '</span><span class="poin">' + nilaiPesanan(b) + '</span>' + bonus +
       '<span class="bawah"><span class="nama">' + esc(PAHLAWAN[id][0]) + '</span><span class="isi">' + butuh(b, saya.r) + '</span></span>');
-  }).join('') + '<div class="sisa">Sisa koin' + koin(S.emas) + koin(S.perak, true) + '</div>');
+  }).join('') + '<div class="sisa">Sisa koin<span class="dua">' + koin(S.emas) + koin(S.perak, true) + '</span>' + (latihan ? '' : '<small>Room ' + S.kode + '</small>' + (S.penonton.length ? '<small>👁 ' + S.penonton.length + (bicara.length ? ' ' + bicara.map(ikonSuara).join('') : ' nonton') + '</small>' : '')) + '</div>');
   isi('pasar', '<div class="dek"><span>Pasar</span></div>' + S.pasar.map(function (x, i) {
     return kartu('ambil', i, boleh && total(saya.r) >= i, jenis(x.id), 'd' + x.id, isiKartu(x.id, (total(x.r) ? '<span class="bonus">+' + deret(x.r) + '</span>' : '') + '<span class="harga">' + (i ? 'bayar ' + i : 'gratis') + '</span>'));
   }).join(''));
   var lubang = Math.max(0, 10 - total(saya.r));
-  isi('gudang', deretDatang(saya.r, S.saya) + '<span class="lubang"></span>'.repeat(lubang));
+  isi('gudang', deretDatang(saya.r, S.pemain.indexOf(saya)) + '<span class="lubang"></span>'.repeat(lubang));
   $('infoGudang').textContent = total(saya.r) + '/10 rempah, ' + saya.skor + ' poin' + (S.tim ? ', tim ' + skorTim(saya.tim) : '');
-  isi('tangan', saya.tangan.map(function (id, i) { return kartu('main', i, boleh && bisaMain(id, saya.r), jenis(id), 't' + id, isiKartu(id)); }).join('') +
+  $('istirahat').hidden = !!S.nonton;
+  if (S.nonton) {
+    $('infoGudang').textContent = 'Gudang ' + saya.nama + ', ' + total(saya.r) + '/10';
+    isi('tangan', '<div class="ringkas"><b>👁 Anda menonton</b></div>' + S.pemain.map(function (p) { return '<div class="ringkas' + (p === saya ? ' aktif' : '') + '"><b>' + esc(p.nama) + '</b><span>' + p.nTangan + ' kartu di tangan</span><span>' + p.nPakai + ' terpakai</span></div>'; }).join(''));
+  } else isi('tangan', saya.tangan.map(function (id, i) { return kartu('main', i, boleh && bisaMain(id, saya.r), jenis(id), 't' + id, isiKartu(id)); }).join('') +
     saya.pakai.map(function (id) { return '<div class="kartu pakai ' + jenis(id) + '" title="Sudah terpakai">' + isiKartu(id) + '</div>'; }).join(''));
   gambarPanah();
-  $('istirahat').innerHTML = 'Istirahat<span>' + (saya.pakai.length ? 'ambil ' + saya.pakai.length + ' kartu' : 'belum perlu') + '</span>';
-  $('istirahat').disabled = !boleh || !saya.pakai.length && saya.tangan.length > 0;
+  if (!S.nonton) $('istirahat').innerHTML = 'Istirahat<span>' + (saya.pakai.length ? 'ambil ' + saya.pakai.length + ' kartu' : 'belum perlu') + '</span>';
+  if (!S.nonton) $('istirahat').disabled = !boleh || !saya.pakai.length && saya.tangan.length > 0;
 
   if (giliran && S.buang && !sibuk && !$('aksi').open) pilihRempah({ judul: 'Gudang penuh', ket: 'Buang ' + S.buang + ' rempah. Yang termurah sudah dipilihkan; ketuk Ulangi untuk memilih sendiri.', min: S.buang, maks: S.buang, wajib: true, ok: 'Buang', q: { a: 'buang' } });
   if (!giliran && $('aksi').open && !$('aksi').dataset.info) $('aksi').close();
@@ -520,6 +542,7 @@ function gambar() {
 }
 
 var NAMA_TIM = ['Tim Merah', 'Tim Biru'];
+function sudut() { return S.pemain[S.saya] || S.pemain[S.giliran] || S.pemain[0]; } // penonton melihat dari sisi yang sedang jalan
 function skorTim(t) { return S.pemain.reduce(function (n, p) { return n + (p.tim === t ? p.skor : 0); }, 0); }
 
 function gambarPanah() {
@@ -576,6 +599,7 @@ function tanya(judul, isi, ok, q, maks, info) {
 }
 
 function alasan(d) {
+  if (S.nonton) return 'Anda sedang menonton.';
   if (sibuk) return 'Tunggu sebentar.';
   if (S.fase === 'selesai') return 'Permainan sudah selesai.';
   if (S.giliran !== S.saya) return 'Belum giliran Anda.';
@@ -584,7 +608,7 @@ function alasan(d) {
 }
 
 function rinci(i, bisa) {
-  var id = S.pesanan[i], b = hitung(AWAL.pesanan[id]), r = S.pemain[S.saya].r, alas = bisa ? '' : alasan({ penuhi: String(i) });
+  var id = S.pesanan[i], b = hitung(AWAL.pesanan[id]), r = sudut().r, alas = bisa ? '' : alasan({ penuhi: String(i) });
   tanya(esc(PAHLAWAN[id][0]), function () {
     return '<div class="rinci">' + foto(id) + '<div><p>' + esc(PAHLAWAN[id][1]) + '</p><p><b>' + nilaiPesanan(b) + ' poin</b></p><span class="isi">' + butuh(b, r) + '</span>' + (alas ? '<p style="margin-top:8px">' + alas + '</p>' : '') + '</div></div>';
   }, 'Penuhi pesanan', { a: 'penuhi', i: i }, 1, !bisa);
@@ -592,7 +616,7 @@ function rinci(i, bisa) {
 
 $('meja').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b || b.disabled) return;
-  var d = b.dataset, saya = S.pemain[S.saya], i;
+  var d = b.dataset, saya = sudut(), i;
   if (d.penuhi) return rinci(+d.penuhi, b.getAttribute('aria-disabled') !== 'true');
   if (b.getAttribute('aria-disabled') === 'true') return pesan(alasan(d));
   if (d.main) {
@@ -672,7 +696,7 @@ function tanyaLanjut(perlu) {
 function tanyaKeluar() {
   if (S.fase === 'selesai') { panggil({ a: 'keluar' }).catch(function () {}); return keDepan(); }
   $('aksi').dataset.info = 1; // tidak ditutup otomatis saat giliran berganti
-  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Permainan ini akan berakhir.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.tim ? 'Pemain lain bisa melanjutkan tanpa Anda atau mengakhiri permainan.' : S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
+  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.nonton ? 'Anda bisa menonton lagi dengan kode ' + S.kode + '.' : S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Permainan ini akan berakhir.' : 'Setelah keluar, Anda hanya bisa kembali sebagai penonton (kode ' + S.kode + '). ' + (S.tim ? 'Pemain lain bisa melanjutkan tanpa Anda atau mengakhiri permainan.' : S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
     '</p><div class="kaki"><button class="tombol dua" data-x="batal">Batal</button><button class="tombol" data-x="ok">Keluar</button></div>');
   $('aksi').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -690,28 +714,30 @@ $('lagi').onclick = mainLagi;
 
 function tampilHasil() {
   var urut = S.pemain.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p.skor - a.p.skor || b.i - a.i; });
-  var sayaMenang = S.tim ? S.juara === S.pemain[S.saya].tim : urut[0].i === S.saya;
+  var sayaMenang = S.nonton ? false : S.tim ? S.juara === S.pemain[S.saya].tim : urut[0].i === S.saya;
   function baris(x) { return '<li>' + esc(x.p.nama) + ': <b>' + x.p.skor + ' poin</b>' + (S.tim ? ', ' + x.p.nPoin + ' pesanan' : '') + (S.ronde ? ' · 🏆 ' + x.p.menang + ' ronde' : '') + '</li>'; }
-  $('hasil').innerHTML = (S.tim ? '<h2>' + (sayaMenang ? 'Tim Anda menang!' : 'Tim lawan menang!') + '</h2>' + (S.bubar ? '<p>' + esc(S.log[0]) + '</p>' : '') + [S.juara, 1 - S.juara].map(function (t) {
+  $('hasil').innerHTML = (S.tim ? '<h2>' + (S.nonton ? NAMA_TIM[S.juara] + ' menang!' : sayaMenang ? 'Tim Anda menang!' : 'Tim lawan menang!') + '</h2>' + (S.bubar ? '<p>' + esc(S.log[0]) + '</p>' : '') + [S.juara, 1 - S.juara].map(function (t) {
     var dua = urut.filter(function (x) { return x.p.tim === t; });
     return '<div class="hasilTim t' + t + '"><b>' + dua.map(function (x) { return esc(x.p.nama); }).join(' & ') + ': ' + skorTim(t) + ' poin</b><ul>' + dua.map(baris).join('') + '</ul></div>';
   }).join('') : '<h2>' + (sayaMenang ? 'Anda menang!' : esc(urut[0].p.nama) + ' menang!') + '</h2><ol>' + urut.map(baris).join('') + '</ol>') +
-    '<div class="kaki"><button class="tombol dua" id="keluarHasil">Keluar</button><button class="tombol dua" id="tutupHasil">Lihat meja</button><button class="tombol" id="mainLagi">Main lagi</button></div>';
+    '<div class="kaki"><button class="tombol dua" id="keluarHasil">Keluar</button><button class="tombol dua" id="tutupHasil">Lihat meja</button>' + (S.nonton ? '' : '<button class="tombol" id="mainLagi">Main lagi</button>') + '</div>';
   $('tutupHasil').onclick = function () { $('hasil').close(); };
   $('keluarHasil').onclick = tanyaKeluar;
-  $('mainLagi').onclick = mainLagi;
+  if (!S.nonton) $('mainLagi').onclick = mainLagi;
   bunyi(sayaMenang ? 'menang' : 'selesai');
   $('hasil').showModal();
 }
 
-function masuk(a) {
+function masuk(a, nonton) {
   var nama = $('nama').value.trim(), kode = $('kode').value.trim().toUpperCase();
   if (!nama) { pesan('Isi nama dulu.'); return $('nama').focus(); }
   if (a === 'gabung' && kode.length !== 4) { pesan('Isi 4 huruf kode room.'); return $('kode').focus(); }
   simpanan.taruh('jr_nama', nama);
-  kirim({ a: a, nama: nama, kode: kode });
+  kirim({ a: a, nama: nama, kode: kode, nonton: nonton });
 }
 $('gabung').onclick = function () { masuk('gabung'); };
+$('tonton').onclick = function () { masuk('gabung', true); };
+$('ikutMain').onclick = function () { kirim({ a: 'gabung', nama: S.nonton }); };
 $('buat').onclick = function () { masuk('buat'); };
 // Pilihan disimpan di sini sampai room ditinggalkan, supaya polling tidak mengembalikannya ke nilai lama.
 var pilihRonde = null, pilihWaktu = null, pilihTim = null; // null = belum diubah di HP ini, 0 = timer mati
@@ -763,7 +789,7 @@ $('kode').value = AWAL.room;
 // Masuk lagi otomatis kalau halaman dimuat ulang di tengah permainan.
 var lama = AWAL.room || simpanan.ambil('jr_room');
 if (lama) panggil({ a: 'lihat', kode: lama, v: -1 }).then(function (h) {
-  if (!S && !sibuk && !h.salah && h.saya >= 0) { terima(h); jadwal(); }
+  if (!S && !sibuk && !h.salah && (h.saya >= 0 || h.nonton)) { terima(h); jadwal(); }
 }).catch(function () {});
 efekNyala = simpanan.ambil('jr_efek') !== '0';
 if (simpanan.ambil('jr_volefek')) volEfek = simpanan.ambil('jr_volefek') / 100;
