@@ -196,6 +196,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
   body.main #meja { position:fixed; top:0; left:100vw; margin:0; transform-origin:0 0; transform:rotate(90deg); }
   body.main dialog { rotate:90deg; }
   body.main #chat { top:calc(8px + min(460px, var(--W) - 20px) / 2); translate:-50% -50%; } /* menjauhi papan ketik HP di bawah layar */
+  body.main #chat.ketik { rotate:none; top:8px; translate:-50% 0; width:calc(100vw - 16px); max-width:none; max-height:45vh; background:#0b252af7; } /* papan ketik HP selalu tegak, jadi kotak tulisnya ikut tegak */
   body.main #pesan { left:32px; bottom:auto; top:50%; transform:translate(-50%,-50%) rotate(90deg); max-width:calc(var(--W) - 24px); }
 }
 </style>
@@ -654,6 +655,8 @@ $('latihan').onclick = tanyaSandi;
 $('lawanBot').onclick = tanyaBot;
 document.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = bukaChat; });
 $('formChat').onsubmit = kirimChat;
+$('teksChat').onfocus = function () { $('chat').classList.add('ketik'); };
+$('chat').onclose = function () { this.classList.remove('ketik'); }; // bukan saat blur: tombol yang sedang diketuk tidak boleh berpindah
 $('cepat').innerHTML = CEPAT.map(function (t) { return '<button>' + t + '</button>'; }).join('');
 $('cepat').onclick = function (e) { if (e.target.tagName === 'BUTTON') kirimTeks(e.target.textContent, true); };
 $('tutupChat').onclick = function () { $('chat').close(); };
