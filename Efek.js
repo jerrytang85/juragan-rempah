@@ -4,13 +4,13 @@
 var efekNyala = true, audio = null; // pilihan tersimpan dibaca di akhir index.html
 // [frekuensi, mulai (detik), lama (detik)]
 var NADA = {
-  giliran: [[660, 0, .12], [880, .13, .22]],
-  kartu: [[300, 0, .05], [420, .04, .06]],
-  rempah: [[740, 0, .05], [990, .06, .07]],
-  pesanan: [[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .28]],
-  detik: [[1000, 0, .04]],
-  menang: [[523, 0, .14], [523, .16, .1], [659, .28, .14], [784, .44, .14], [1047, .6, .5]],
-  selesai: [[523, 0, .2], [440, .2, .2], [349, .4, .4]]
+  giliran: [[880, 0, .2], [1175, .2, .4]],
+  kartu: [[700, 0, .12], [1000, .08, .18]],
+  rempah: [[900, 0, .12], [1300, .1, .2]],
+  pesanan: [[784, 0, .15], [988, .12, .15], [1175, .24, .15], [1568, .36, .5]],
+  detik: [[1200, 0, .12]],
+  menang: [[784, 0, .18], [784, .18, .14], [988, .32, .18], [1175, .5, .18], [1568, .68, .7]],
+  selesai: [[784, 0, .3], [659, .25, .3], [523, .5, .6]]
 };
 function bunyi(nama, tunda) {
   if (!efekNyala || !audio || audio.state !== 'running' || document.hidden) return;
@@ -18,18 +18,21 @@ function bunyi(nama, tunda) {
     var t = audio.currentTime + (tunda || 0) / 1000 + n[1], o = audio.createOscillator(), g = audio.createGain();
     o.type = 'triangle'; o.frequency.value = n[0];
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(.14, t + .008); // pelan, supaya obrolan tetap terdengar
+    g.gain.linearRampToValueAtTime(.45, t + .008); // speaker HP kecil: nada pendek, rendah, atau pelan tidak terdengar
     g.gain.exponentialRampToValueAtTime(.001, t + n[2] + .06);
     o.connect(g).connect(audio.destination);
     o.start(t); o.stop(t + n[2] + .08);
   });
 }
 // Browser baru mengizinkan suara setelah layar disentuh; iPhone bisa menghentikannya lagi setelah ada telepon.
-document.addEventListener('click', function () {
+function siapkanAudio() {
+  // Tanpa ini iPhone membisukan efek saat sakelar senyap aktif. Mikrofon butuh jenis sesi lain.
+  if (S && navigator.audioSession) navigator.audioSession.type = suara && (suara.trek || suara.minta) ? 'play-and-record' : 'playback';
   if (!efekNyala || !window.AudioContext) return;
   if (!audio) audio = new AudioContext();
-  if (audio.state !== 'running') audio.resume().catch(function () {});
-}, true);
+  if (audio.state !== 'running') return audio.resume().catch(function () {});
+}
+document.addEventListener('click', siapkanAudio, true);
 function gambarEfek() {
   document.querySelectorAll('[data-efek]').forEach(function (b) {
     b.innerHTML = '<span' + (efekNyala ? '' : ' class="coret"') + '>🔔</span><span class="kata"> Efek suara: ' + (efekNyala ? 'nyala' : 'mati') + '</span>';
@@ -39,7 +42,7 @@ function gambarEfek() {
       efekNyala = !efekNyala;
       simpanan.taruh('jr_efek', efekNyala ? '1' : '0');
       gambarEfek();
-      bunyi('rempah');
+      Promise.resolve(siapkanAudio()).then(function () { bunyi('pesanan'); }); // contoh bunyi, sekaligus untuk mengecek volume
     };
   });
 }

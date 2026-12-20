@@ -1,5 +1,5 @@
 // Obrolan suara: setiap pasang pemain tersambung langsung (WebRTC), pesan penyambung lewat server room.
-// shortcut: tanpa server TURN, jadi sebagian jaringan seluler tidak bisa tersambung; tambahkan TURN di ICE kalau sering gagal.
+// Server perantara (TURN) untuk jaringan yang memblokir sambungan langsung dikirim server room kalau sudah diisi (lihat Code.js).
 var ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 var suara = null; // { sid, kode, bisu, dengar, trek (mikrofon, kosong sebelum diizinkan), anggota, peer: {sid: {pc, audio, id, batas}}, gagal: {sid: n}, antre: [] }
 
@@ -32,6 +32,7 @@ function tombolMik() {
   }
   if (ini.minta) return;
   ini.minta = true;
+  siapkanAudio();
   gambarSuara();
   navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
     var trek = stream.getAudioTracks()[0];
@@ -94,6 +95,7 @@ function tarikSuara() {
 function terimaSuara(h) {
   var dulu = JSON.stringify(suara.anggota);
   suara.anggota = h.anggota;
+  suara.turn = h.turn || [];
   h.pesan.forEach(function (p) {
     var isi = JSON.parse(p.isi), peer = suara.peer[p.dari];
     if (isi.sdp.type === 'offer') jawab(p.dari, isi);
@@ -113,7 +115,7 @@ function terimaSuara(h) {
 
 function buatPeer(sid, id) {
   tutupPeer(sid);
-  var pc = new RTCPeerConnection({ iceServers: ICE }), peer = suara.peer[sid] = { pc: pc, id: id, batas: Date.now() + 30000 };
+  var pc = new RTCPeerConnection({ iceServers: ICE.concat(suara.turn) }), peer = suara.peer[sid] = { pc: pc, id: id, batas: Date.now() + 30000 };
   pc.ontrack = function (e) {
     peer.audio = document.createElement('audio');
     peer.audio.autoplay = true;
