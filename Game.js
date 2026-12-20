@@ -13,6 +13,7 @@ var PESANAN = ['1122', '1133', '2222', '1144', '2233', '1333', '2224', '2244', '
 var MUAT = 10, MAKS_PEMAIN = 5, TARGET_TIM = 10, WAKTU_MIN = 15, WAKTU_MAKS = 120;
 // Giliran baru terlihat di HP lawan beberapa detik kemudian (polling), dan langkah di detik terakhir butuh waktu sampai ke server.
 var JEDA_LIHAT = 4000, JEDA_KIRIM = 2000;
+var JEDA_PUTUS = 60000; // mode tim: kalau pilihan lanjut/akhiri tidak dijawab selama ini, permainan dilanjutkan
 var JEDA_LEWATI = 90000; // tanpa timer (waktu 0), pemain lain boleh melewati yang diam selama ini
 
 function hitung_(teks) {
@@ -74,7 +75,7 @@ function mulai_(s) {
   catat_(s, 'Permainan dimulai. ' + s.pemain[0].nama + ' jalan pertama.');
 }
 
-// timJuara hanya diisi kalau permainan bubar karena ada anggota tim yang keluar.
+// timJuara hanya diisi kalau permainan bubar karena satu tim habis keluar.
 function selesai_(s, timJuara) {
   s.fase = 'selesai';
   if (s.tim) {
@@ -95,7 +96,7 @@ function ulang_(s, nama) {
   }).sort(function (a, b) { return (b.token === s.tuan) - (a.token === s.tuan); });
   s.fase = 'lobi';
   s.giliran = s.buang = s.tenggat = 0;
-  s.akhir = s.emasHabis = s.bubar = false;
+  s.akhir = s.emasHabis = s.bubar = s.jeda = false;
   s.aksi = null;
   s.pasar = []; s.pesanan = []; s.log = [];
   catat_(s, nama + ' mengajak main lagi.');
@@ -104,8 +105,10 @@ function ulang_(s, nama) {
 function lanjut_(s) {
   s.buang = 0;
   s.tenggat = 0; // diisi proses() dengan waktu giliran berikutnya
-  s.giliran = (s.giliran + 1) % s.pemain.length;
-  if (s.giliran === 0 && s.akhir) { selesai_(s); catat_(s, 'Permainan selesai.'); }
+  do {
+    s.giliran = (s.giliran + 1) % s.pemain.length;
+    if (s.giliran === 0 && s.akhir) { selesai_(s); return catat_(s, 'Permainan selesai.'); }
+  } while (!s.pemain[s.giliran].token); // kursi yang ditinggalkan di mode tim
 }
 
 function istirahat_(p) { p.tangan = p.tangan.concat(p.pakai); p.pakai = []; }
@@ -174,23 +177,46 @@ function langkah_(s, q) {
   if (!s.buang) lanjut_(s);
 }
 
+function buangMurah_(r) { for (var c = 0; jumlah_(r) > MUAT;) { if (r[c]) r[c]--; else c++; } }
+
 function lewati_(s, sekarang) {
   if (sekarang < s.tenggat + JEDA_KIRIM) tolak_('Waktunya belum habis.');
+  if (s.jeda) return putuskan_(s, true);
   var p = s.pemain[s.giliran];
   catat_(s, s.waktu ? 'Waktu ' + p.nama + ' habis.' : 'Giliran ' + p.nama + ' dilewati.');
-  if (s.buang) for (var c = 0; jumlah_(p.r) > MUAT;) { if (p.r[c]) p.r[c]--; else c++; }
+  if (s.buang) buangMurah_(p.r);
   else istirahat_(p);
   lanjut_(s);
 }
 
+// Yang memilih lanjut atau akhiri: pembuat room, atau pemain pertama yang masih ada kalau ia yang keluar.
+function pemutus_(s) {
+  var t = s.pemain.map(function (p) { return p.token; }), i = t.indexOf(s.tuan);
+  return i >= 0 ? i : t.findIndex(Boolean);
+}
+function putuskan_(s, lanjut) {
+  s.jeda = false;
+  s.tenggat = 0;
+  if (!lanjut) selesai_(s);
+  catat_(s, lanjut ? 'Permainan dilanjutkan.' : 'Permainan diakhiri.');
+}
+
 function keluar_(s, i) {
-  if (s.tim && s.fase === 'main') { // 2 lawan 1 tidak adil, jadi berhenti dan tim lawan menang
+  if (s.tim && s.fase === 'main') { // kursi dan kartunya tetap dihitung untuk timnya
     var pergi = s.pemain[i];
     pergi.token = '';
-    s.bubar = true;
-    s.buang = 0;
-    selesai_(s, 1 - pergi.tim);
-    return catat_(s, pergi.nama + ' keluar, jadi ' + namaTim_(s, s.juara) + ' menang.');
+    if (!anggotaTim_(s, pergi.tim).some(function (p) { return p.token; })) {
+      s.bubar = true;
+      s.buang = 0;
+      s.jeda = false;
+      selesai_(s, 1 - pergi.tim);
+      return catat_(s, pergi.nama + ' keluar, jadi ' + namaTim_(s, s.juara) + ' menang.');
+    }
+    catat_(s, pergi.nama + ' keluar dari permainan.');
+    if (i === s.giliran) { buangMurah_(pergi.r); lanjut_(s); }
+    s.tenggat = 0;
+    s.jeda = s.fase === 'main';
+    return;
   }
   var p = s.pemain.splice(i, 1)[0];
   catat_(s, p.nama + ' keluar dari room.');
@@ -209,12 +235,12 @@ function tampilan_(s, token, sekarang) {
   var selesai = s.fase === 'selesai', aku = s.pemain.filter(function (p) { return p.token === token; })[0];
   return {
     kode: s.kode, v: s.v, fase: s.fase, giliran: s.giliran, buang: s.buang, target: s.target, akhir: !!s.akhir, log: s.log,
-    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, aksi: s.aksi || null, tim: !!s.tim, juara: s.tim && selesai ? s.juara : null, bubar: !!s.bubar,
+    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, aksi: s.aksi || null, tim: !!s.tim, juara: s.tim && selesai ? s.juara : null, bubar: !!s.bubar, jeda: s.jeda ? pemutus_(s) : null,
     saya: s.pemain.map(function (p) { return p.token; }).indexOf(token),
     pemain: s.pemain.map(function (p) {
       var milik = p.token === token;
       return {
-        nama: p.nama, r: p.r, emas: p.emas, perak: p.perak, nTangan: p.tangan.length, nPakai: p.pakai.length, nPoin: p.poin.length, menang: p.menang || 0, tim: p.tim,
+        nama: p.nama, r: p.r, emas: p.emas, perak: p.perak, nTangan: p.tangan.length, nPakai: p.pakai.length, nPoin: p.poin.length, menang: p.menang || 0, tim: p.tim, pergi: !p.token,
         tangan: milik ? p.tangan : null, pakai: milik ? p.pakai : null, skor: milik || selesai || s.tim && aku && aku.tim === p.tim ? skor_(p) : null
       };
     })
@@ -222,7 +248,7 @@ function tampilan_(s, token, sekarang) {
 }
 
 function simpan_(s, sekarang, gudang) {
-  if (s.fase === 'main' && !s.tenggat) s.tenggat = sekarang + (s.waktu ? s.waktu * 1000 + JEDA_LIHAT : JEDA_LEWATI);
+  if (s.fase === 'main' && !s.tenggat) s.tenggat = sekarang + (s.jeda ? JEDA_PUTUS : s.waktu ? s.waktu * 1000 + JEDA_LIHAT : JEDA_LEWATI);
   s.v++;
   s.ubah = sekarang;
   gudang.tulis(s);
@@ -322,6 +348,10 @@ function proses(q, gudang) {
       else {
         if (s.fase !== 'main') tolak_('Permainan tidak sedang berjalan.');
         if (q.a === 'lewati') lewati_(s, sekarang);
+        else if (q.a === 'putuskan') {
+          if (!s.jeda || saya !== pemutus_(s)) tolak_('Bukan Anda yang memilih.');
+          putuskan_(s, q.lanjut === true);
+        } else if (s.jeda) tolak_('Menunggu pilihan lanjut atau akhiri.');
         else {
           if (saya !== s.giliran) tolak_('Bukan giliran Anda.');
           langkah_(s, q);

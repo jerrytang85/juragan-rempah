@@ -52,6 +52,7 @@ body.main { overflow:hidden; background:var(--dalam); }
 #pemain.tim .orang div:first-child > span:last-child { margin-left:auto; font-size:.68rem; }
 #pemain.tim .koin { min-width:12px; height:12px; font-size:.55rem; } #pemain.tim .mik { font-size:.55rem; padding:0; }
 #pemain.tim .orang .isi { display:grid; grid-template-columns:repeat(5,auto); justify-content:start; align-content:start; min-height:calc(var(--k) * 1.12 + 1px); margin-top:1px; }
+.orang.pergi { opacity:.5; } .orang.pergi b { text-decoration:line-through; }
 .orang.t0, .orang.t1 { border-left:4px solid var(--tim); }
 #isiWaktu { display:flex; align-items:center; gap:10px; padding-bottom:8px; }
 #geser { flex:1; min-width:0; padding:0; border:0; background:none; accent-color:var(--aksi); }
@@ -250,7 +251,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
   <p style="margin-top:10px">Pembuat room bisa membatasi waktu tiap giliran. Kalau waktu habis, Anda otomatis beristirahat dan giliran berpindah. Tanpa batas waktu, pemain yang diam lebih dari 90 detik bisa dilewati pemain lain.</p>
   <p style="margin-top:10px">Kartu yang dimainkan lawan terlihat sebentar di atas tumpukan Pasar. Tombol 🔔 menyalakan atau mematikan efek suara di HP Anda saja.</p>
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
-  <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, tim lawannya menang.</p>
+  <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, pembuat room memilih: <b>Lanjut</b> (gilirannya dilewati, kartu dan poinnya tetap dihitung untuk timnya) atau <b>Akhiri</b> (poin langsung dibandingkan). Kalau satu tim habis keluar, tim lainnya menang.</p>
   <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
@@ -258,7 +259,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
-<script src="Game.js?v=2"></script>
+<script src="Game.js?v=3"></script>
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=4"></script>
 <script src="Efek.js?v=2"></script>
@@ -379,9 +380,10 @@ document.addEventListener('visibilitychange', function () {
 var tenggat = 0, lapor = 0;
 var jam = setInterval(function () {
   if (!S || S.fase !== 'main') return;
-  if (!S.waktu) { $('lewati').hidden = S.giliran === S.saya || tenggat - Date.now() > -2200; return; } // timer dimatikan
+  if (S.jeda != null) { if (tenggat - Date.now() > -2200) return; } // menunggu pilihan lanjut atau akhiri
+  else if (!S.waktu) { $('lewati').hidden = S.giliran === S.saya || tenggat - Date.now() > -2200; return; } // timer dimatikan
   var sisa = tenggat - Date.now(), detik = Math.max(0, Math.min(S.waktu, Math.ceil(sisa / 1000)));
-  if ($('waktu').textContent !== String(detik)) {
+  if (S.jeda == null && $('waktu').textContent !== String(detik)) {
     $('waktu').textContent = detik;
     if (detik && detik <= 5 && S.giliran === S.saya) bunyi('detik');
   }
@@ -421,7 +423,7 @@ function gambar() {
     $('mulai').textContent = tim ? (n < 4 ? 'Menunggu pemain (' + n + '/4)' : n > 4 ? 'Mode tim hanya untuk 4 pemain' : anggota[0] !== 2 ? 'Tiap tim harus 2 orang' : 'Mulai 2 lawan 2') : n < 2 ? 'Menunggu teman masuk...' : 'Mulai dengan ' + n + ' pemain';
     return;
   }
-  var saya = S.pemain[S.saya], giliran = S.fase === 'main' && S.giliran === S.saya, boleh = giliran && !S.buang && !sibuk;
+  var saya = S.pemain[S.saya], jeda = S.fase === 'main' && S.jeda != null, giliran = S.fase === 'main' && !jeda && S.giliran === S.saya, boleh = giliran && !S.buang && !sibuk;
   // Kartu yang tidak bisa dipakai tetap bisa diketuk, supaya alasannya muncul (lihat alasan()).
   function kartu(aksi, i, bisa, kelas, kunci, isi) {
     var b = gerak(S.kode + kunci), sorot = aksi === 'penuhi';
@@ -429,11 +431,11 @@ function gambar() {
   }
   function koin(n, perak, awalan) { return n ? '<span class="koin' + (perak ? ' perak' : '') + '" title="' + (perak ? 'Perak' : 'Emas') + '">' + (awalan || '') + n + '</span>' : ''; }
   $('status').className = giliran ? 'giliran' : '';
-  $('waktu').hidden = S.fase !== 'main' || !S.waktu;
+  $('waktu').hidden = S.fase !== 'main' || !S.waktu || jeda;
   $('lewati').hidden = true; // dimunculkan oleh hitung mundur
   $('petunjuk').hidden = !latihan || !latihan.petunjuk || S.fase !== 'main'; $('petunjuk').disabled = !boleh;
   $('lagi').hidden = S.fase !== 'selesai'; $('lagi').disabled = sibuk;
-  $('teksStatus').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
+  $('teksStatus').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : jeda ? 'Menunggu pilihan ' + (S.jeda === S.saya ? 'Anda' : S.pemain[S.jeda].nama) : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
   document.title = giliran ? 'Giliran Anda! Juragan Rempah' : 'Juragan Rempah';
   $('kejadian').textContent = S.log[0] || '';
 
@@ -443,7 +445,7 @@ function gambar() {
   }).join(''));
   $('pemain').className = S.tim ? 'tim' : '';
   isi('pemain', S.pemain.map(function (p, i) {
-    return '<div class="orang' + (S.tim ? ' t' + p.tim + (p.tim === saya.tim ? ' sekutu' : '') : '') + (i === S.giliran && S.fase === 'main' ? ' aktif' : '') + '"><div><b>' + esc(p.nama) + '</b>' + ikonSuara(p.nama) + koin(p.emas) + koin(p.perak, true) + '<span title="Pesanan terpenuhi">' + p.nPoin + (S.tim ? '' : '/' + S.target) + '</span></div><div class="isi">' + deretDatang(p.r, i) + '</div></div>';
+    return '<div class="orang' + (S.tim ? ' t' + p.tim + (p.tim === saya.tim ? ' sekutu' : '') + (p.pergi && S.fase === 'main' ? ' pergi' : '') : '') + (i === S.giliran && S.fase === 'main' ? ' aktif' : '') + '"><div><b>' + esc(p.nama) + '</b>' + ikonSuara(p.nama) + koin(p.emas) + koin(p.perak, true) + '<span title="Pesanan terpenuhi">' + p.nPoin + (S.tim ? '' : '/' + S.target) + '</span></div><div class="isi">' + deretDatang(p.r, i) + '</div></div>';
   }).join(''));
 
   isi('pesanan', '<div class="dek"><span>Pesanan</span></div>' + S.pesanan.map(function (id, i) {
@@ -466,6 +468,7 @@ function gambar() {
 
   if (giliran && S.buang && !sibuk && !$('aksi').open) pilihRempah({ judul: 'Gudang penuh', ket: 'Buang ' + S.buang + ' rempah. Yang termurah sudah dipilihkan; ketuk Ulangi untuk memilih sendiri.', min: S.buang, maks: S.buang, wajib: true, ok: 'Buang', q: { a: 'buang' } });
   if (!giliran && $('aksi').open && !$('aksi').dataset.info) $('aksi').close();
+  tanyaLanjut(jeda && S.jeda === S.saya && !sibuk);
 }
 
 var NAMA_TIM = ['Tim Merah', 'Tim Biru'];
@@ -590,10 +593,28 @@ function keDepan() {
   $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('linkKotak').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = '';
 }
 
+// Mode tim: ada yang keluar, jadi pembuat room memilih. Dipanggil setiap meja digambar.
+var menanyaLanjut = false;
+function tanyaLanjut(perlu) {
+  if (!perlu) { if (menanyaLanjut) { menanyaLanjut = false; $('aksi').close(); } return; }
+  if (menanyaLanjut && $('aksi').open) return;
+  menanyaLanjut = true;
+  $('aksi').dataset.info = 1;
+  bukaAksi('<h2>' + esc(S.log[0]) + '</h2><p><b>Lanjut:</b> gilirannya dilewati. Kartu dan poin yang sudah terkumpul tetap dihitung untuk timnya.</p><p><b>Akhiri:</b> poin kedua tim langsung dibandingkan.</p><p><small>Kalau tidak dijawab dalam 1 menit, permainan dilanjutkan.</small></p>' +
+    '<div class="kaki"><button class="tombol dua" data-lanjut="0">Akhiri</button><button class="tombol" data-lanjut="1">Lanjut</button></div>');
+  $('aksi').onclick = function (e) {
+    var b = e.target.closest('[data-lanjut]'); if (!b) return;
+    menanyaLanjut = false;
+    $('aksi').close();
+    kirim({ a: 'putuskan', lanjut: b.dataset.lanjut === '1' });
+  };
+  $('aksi').oncancel = function (e) { e.preventDefault(); };
+}
+
 function tanyaKeluar() {
   if (S.fase === 'selesai') { panggil({ a: 'keluar' }).catch(function () {}); return keDepan(); }
   $('aksi').dataset.info = 1; // tidak ditutup otomatis saat giliran berganti
-  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Permainan ini akan berakhir.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.tim ? 'Tim lawan akan langsung menang.' : S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
+  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Permainan ini akan berakhir.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.tim ? 'Pemain lain bisa melanjutkan tanpa Anda atau mengakhiri permainan.' : S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
     '</p><div class="kaki"><button class="tombol dua" data-x="batal">Batal</button><button class="tombol" data-x="ok">Keluar</button></div>');
   $('aksi').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
