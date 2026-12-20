@@ -284,7 +284,22 @@ function suara_(s, q, sekarang, gudang) {
   };
 }
 
-// gudang: { baca(kode) -> state|null, tulis(state), bacaSuara(kode), tulisSuara(kode, kotak), sekarang() }. Pemanggil wajib mengunci selain untuk 'lihat'.
+// Obrolan tertulis. Disimpan terpisah dari keadaan permainan, supaya pesan tidak membatalkan langkah yang sedang dikirim.
+function chatUntuk_(s, saya, sejak, gudang) {
+  return (gudang.bacaChat(s.kode) || []).filter(function (m) { return m.n > sejak && (m.tim === undefined || m.tim === s.pemain[saya].tim); })
+    .map(function (m) { return { n: m.n, nama: m.nama, teks: m.teks, tim: m.tim !== undefined }; });
+}
+function chat_(s, saya, q, sekarang, gudang) {
+  var teks = String(q.teks || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!teks) tolak_('Tulis pesannya dulu.');
+  var semua = gudang.bacaChat(s.kode) || [], akhir = semua.length ? semua[semua.length - 1].n : 0;
+  var m = { n: Math.max(akhir + 1, sekarang), nama: s.pemain[saya].nama, teks: teks };
+  if (q.tim === true && s.tim && s.fase !== 'lobi') m.tim = s.pemain[saya].tim;
+  gudang.tulisChat(s.kode, semua.concat(m).slice(-50));
+  return { chat: chatUntuk_(s, saya, +q.c || 0, gudang) };
+}
+
+// gudang: { baca(kode) -> state|null, tulis(state), bacaSuara(kode), tulisSuara(kode, kotak), bacaChat(kode), tulisChat(kode, pesan), sekarang() }. Pemanggil wajib mengunci selain untuk 'lihat'.
 function proses(q, gudang) {
   try {
     q = q || {};
@@ -300,6 +315,7 @@ function proses(q, gudang) {
         for (var k = 0; k < 4; k++) kode += 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 23)];
       } while (gudang.baca(kode));
       s = { kode: kode, v: 0, fase: 'lobi', pemain: [], giliran: 0, buang: 0, log: [], pasar: [], pesanan: [], emas: 0, perak: 0, waktu: 60, tenggat: 0, ronde: true };
+      if (gudang.tulisChat) gudang.tulisChat(kode, []); // kode lama bisa terpakai lagi; permainan lawan bot tidak punya obrolan
     } else {
       s = gudang.baca(String(q.kode || '').toUpperCase());
       if (!s && q.a === 'keluar') return { keluar: true };
@@ -309,9 +325,11 @@ function proses(q, gudang) {
     var saya = s.pemain.map(function (p) { return p.token; }).indexOf(token);
 
     if (q.a === 'suara') return saya < 0 ? { berhenti: true } : suara_(s, q, sekarang, gudang);
+    if (q.a === 'chat') return saya < 0 ? tolak_('Anda bukan pemain di room ini.') : chat_(s, saya, q, sekarang, gudang);
     if (q.a === 'lihat') {
-      if (q.v === s.v) return { sama: true, sisa: s.tenggat - sekarang };
-      return tampilan_(s, token, sekarang);
+      var h = q.v === s.v ? { sama: true, sisa: s.tenggat - sekarang } : tampilan_(s, token, sekarang);
+      if (saya >= 0 && q.c !== undefined) h.chat = chatUntuk_(s, saya, +q.c || 0, gudang);
+      return h;
     }
     if (q.a === 'keluar') {
       if (saya >= 0) {

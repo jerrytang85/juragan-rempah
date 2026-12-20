@@ -121,7 +121,7 @@ button.kartu { transition:translate .12s; } button.kartu:active { translate:0 2p
 .r.ada::after { content:'✓'; display:grid; place-items:center; height:100%; font-size:calc(var(--k) * .85); font-weight:900; line-height:1; color:#fff; }
 .r0.ada::after { color:var(--tinta); }
 .bonus .r { width:calc(var(--k) * .7); height:calc(var(--k) * .7); }
-#simpanan { display:flex; flex-direction:column; justify-content:center; gap:5px; font-size:.75rem; }
+#simpanan { display:flex; flex-direction:column; justify-content:center; gap:3px; font-size:.75rem; line-height:1.15; }
 #gudang { display:grid; grid-template-columns:repeat(5,calc(var(--k) * 1.25)); gap:3px; }
 #gudang span { width:calc(var(--k) * 1.25); height:calc(var(--k) * 1.25); }
 #gudang .lubang { border:1px dashed var(--garis); border-radius:22%; }
@@ -167,6 +167,13 @@ fieldset { border:0; padding:0; margin:0 0 12px; min-width:0; } legend { padding
 .kali button { width:50px; padding:0; }
 .kaki { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
 dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
+#chat { inset:8px auto auto 50%; translate:-50% 0; max-height:calc(var(--H) - 16px); }
+#formChat { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; } #chat input { color:#1c2b2d; border-color:#b9ab8a; }
+.kakiChat { display:flex; align-items:center; gap:8px; margin:8px 0; } .kakiChat .tombol { min-height:40px; padding:4px 12px; font-size:.85rem; } #infoChat { flex:1; font-size:.85rem; }
+#isiChat { list-style:none; padding:0; gap:6px; } #isiChat li { overflow-wrap:anywhere; padding:6px 10px; border-radius:8px; background:#fff; } #isiChat .saya { background:#dcebd9; }
+#gelembung { position:absolute; left:50%; top:8px; translate:-50% 0; z-index:4; max-width:60%; padding:8px 14px; border-radius:12px; background:#fff; color:#1c2b2d; box-shadow:0 4px 18px #0008; pointer-events:none; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } #gelembung[hidden] { display:none; }
+.angka { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:9px; background:#b3261e; color:#fff; font-size:.72rem; font-weight:800; }
+#simpanan .tombol { width:100%; min-height:0; height:28px; padding:0 6px; font-size:.8rem; }
 .hasilTim { border-left:5px solid var(--tim); padding:2px 0 2px 10px; margin:8px 0; } .hasilTim ul { gap:0; }
 #hasil ol { padding-left:24px; } #hasil li { padding:3px 0; }
 #pesan { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9; width:max-content; max-width:calc(100vw - 24px); background:#fff; color:#8f1d14; font-weight:600; padding:10px 16px; border-radius:10px; box-shadow:0 4px 18px #0008; }
@@ -175,6 +182,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
   @supports (height:100dvh) { body.main { --W:100dvh; } }
   body.main #meja { position:fixed; top:0; left:100vw; margin:0; transform-origin:0 0; transform:rotate(90deg); }
   body.main dialog { rotate:90deg; }
+  body.main #chat { top:calc(8px + min(460px, var(--W) - 20px) / 2); translate:-50% -50%; } /* menjauhi papan ketik HP di bawah layar */
   body.main #pesan { left:32px; bottom:auto; top:50%; transform:translate(-50%,-50%) rotate(90deg); max-width:calc(var(--W) - 24px); }
 }
 </style>
@@ -207,6 +215,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <p id="infoWaktu"></p>
     <button class="tombol" id="mulai">Mulai main</button>
     <div class="duo"><button class="tombol dua" data-speaker></button><button class="tombol dua" data-mik></button></div>
+    <button class="tombol dua" data-chat></button>
     <button class="tombol dua" data-efek></button>
     <button class="tombol dua" data-keluar>Keluar dari room</button>
   </div>
@@ -215,6 +224,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 
 <main id="meja" hidden>
   <div id="terbang" aria-hidden="true" inert></div>
+  <div id="gelembung" role="status" hidden></div>
   <div id="samping">
     <div id="status"><b id="teksStatus" aria-live="polite"></b><span id="waktu" role="timer"></span></div>
     <p id="kejadian"></p>
@@ -230,7 +240,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <div class="baris" id="pesanan"></div>
     <div class="baris" id="pasar"></div>
     <div class="baris" id="dok">
-      <div id="simpanan"><div id="gudang"></div><span id="infoGudang"></span></div>
+      <div id="simpanan"><div id="gudang"></div><span id="infoGudang"></span><button class="tombol dua obrolan" data-chat></button></div>
       <div id="rak"><div id="tangan"></div><button class="panah" id="kiri" aria-label="Kartu sebelumnya" hidden>‹</button><button class="panah" id="kanan" aria-label="Kartu berikutnya" hidden>›</button></div>
       <button class="tombol" id="istirahat"></button>
     </div>
@@ -253,16 +263,23 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
   <p style="margin-top:10px">Gudang muat 10 rempah, kelebihannya dibuang. Putaran terakhir dimulai saat ada yang memenuhi 6 pesanan (2–3 pemain) atau 5 pesanan (4–5 pemain). Di akhir, setiap rempah selain Kunyit bernilai 1 poin. Poin tertinggi menang. Kalau seri, yang jalannya lebih akhir menang.</p>
   <p style="margin-top:10px"><b>Mode tim (2 lawan 2)</b> dinyalakan pembuat room. Di lobi, ketuk <b>Pindah tim</b> untuk ganti tim. Kedua tim bergantian jalan. Putaran terakhir dimulai saat pesanan satu tim, kalau digabung, mencapai 10. Misalnya Anda 3 dan teman setim 7. Lalu poin kedua anggota dijumlahkan, dan tim dengan jumlah terbesar menang. Kalau ada yang keluar di tengah permainan, pembuat room memilih: <b>Lanjut</b> (gilirannya dilewati, kartu dan poinnya tetap dihitung untuk timnya) atau <b>Akhiri</b> (poin langsung dibandingkan). Kalau satu tim habis keluar, tim lainnya menang.</p>
   <p style="margin-top:10px">Begitu masuk room Anda langsung bisa <b>mendengar</b> teman. Untuk <b>bicara</b>, ketuk <b>Mik</b>. Speaker dan Mik bisa dimatikan sendiri-sendiri. Ikon mikrofon di samping nama menyala hijau saat pemain itu bicara. Suara dikirim langsung antar-HP dan tidak direkam.</p>
+  <p style="margin-top:10px"><b>💬 Chat</b> untuk mengirim pesan tertulis ke semua pemain di room. Di mode tim, ketuk <b>Ke: Semua</b> untuk mengganti tujuan ke tim Anda saja.</p>
   <p><small>Gambar tokoh: Wikimedia Commons, dipotong dan diberi warna sepia. Domain publik, kecuali Kartini dan Tuanku Imam Bonjol: koleksi Tropenmuseum, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>.</small></p>
   <div class="kaki"><button class="tombol" onclick="this.closest('dialog').close()">Mengerti</button></div>
+</dialog>
+<dialog id="chat">
+  <form id="formChat"><input id="teksChat" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Tulis pesan" aria-label="Pesan"><button class="tombol" id="kirimChat">Kirim</button></form>
+  <div class="kakiChat"><button class="tombol dua" id="tujuanChat"></button><span id="infoChat" role="status"></span><button class="tombol dua" id="tutupChat">Tutup</button></div>
+  <ul id="isiChat"></ul>
 </dialog>
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
-<script src="Game.js?v=4"></script>
+<script src="Game.js?v=5"></script>
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=4"></script>
 <script src="Efek.js?v=2"></script>
+<script src="Chat.js?v=1"></script>
 <script src="Bot.js?v=2"></script>
 <script src="Latihan.js?v=2"></script>
 <script>
@@ -316,7 +333,11 @@ function panggil(q) {
   q.token = token;
   if (S) { q.kode = S.kode; if (q.v === undefined) q.v = S.v; }
   if (latihan) return Promise.resolve(prosesLatihan(q)); // permainan latihan ada di HP ini, bukan di server
-  return fetch(API, { method: 'POST', body: JSON.stringify(q), signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then(function (r) { return r.json(); });
+  if (q.a === 'lihat' || q.a === 'chat') q.c = chatAkhir(q.kode);
+  return fetch(API, { method: 'POST', body: JSON.stringify(q), signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }).then(function (r) { return r.json(); }).then(function (h) {
+    if (h.chat && (!S || S.kode === q.kode)) terimaChat(h.chat, q.kode);
+    return h;
+  });
 }
 
 function kirim(q) {
@@ -349,6 +370,7 @@ function terima(h) {
   if (S.fase === 'selesai' && !hasilTampil) { hasilTampil = true; setTimeout(function () { if (S && S.fase === 'selesai') tampilHasil(); }, langkah ? 1400 : 0); }
   if (diajak) pesan(S.log[0]);
   jagaLayar();
+  gambarChat();
   if (latihan) giliranBot();
   else if (!suara) masukSuara();
   if (baru && S.fase === 'main' && S.giliran === S.saya) {
@@ -370,7 +392,7 @@ function jadwal() {
   timer = setTimeout(function () {
     if (sibuk) return;
     lihat().then(function () { if (!sibuk) jadwal(); });
-  }, S.fase === 'main' && S.giliran === S.saya ? 8000 : 2500);
+  }, S.fase === 'main' && S.giliran === S.saya ? 3500 : 2500);
 }
 document.addEventListener('visibilitychange', function () {
   if (!document.hidden && S && !sibuk) lihat().then(jadwal);
@@ -580,6 +602,10 @@ $('meja').addEventListener('click', function (e) {
 })();
 $('latihan').onclick = tanyaSandi;
 $('lawanBot').onclick = tanyaBot;
+document.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = bukaChat; });
+$('formChat').onsubmit = kirimChat;
+$('tutupChat').onclick = function () { $('chat').close(); };
+$('tujuanChat').onclick = function () { chat.tim = !chat.tim; gambarChat(); $('teksChat').focus(); };
 $('petunjuk').onclick = beriPetunjuk;
 $('lewati').onclick = function () { kirim({ a: 'lewati' }); };
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
@@ -588,6 +614,7 @@ function keDepan() {
   if ($('hasil').open) $('hasil').close();
   hentiSuara();
   hentiLatihan();
+  tutupChat();
   S = null; hasilTampil = false; pilihWaktu = pilihRonde = pilihTim = null; clearTimeout(timer); simpanan.taruh('jr_room', '');
   document.body.classList.remove('main'); document.title = 'Juragan Rempah';
   $('meja').hidden = true; $('depan').hidden = false; $('lobi').hidden = true; $('linkKotak').hidden = true; $('masuk').style.display = 'grid'; $('kode').value = '';
