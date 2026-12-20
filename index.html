@@ -221,6 +221,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
     <label id="linkKotak" hidden>Salin link ini <input id="link" readonly></label>
     <div>Pemain yang sudah masuk:<ol id="daftar"></ol></div>
     <p id="penonton"></p>
+    <p id="riwayat"></p>
     <p>Permainan tampil mendatar, jadi miringkan HP Anda setelah mulai.</p>
     <div id="atur">
       <label class="saklar"><input type="checkbox" id="pakaiWaktu" checked> Batasi waktu tiap giliran</label>
@@ -305,7 +306,7 @@ body.main #isiChat li { background:#ffffff1c; } body.main #isiChat .saya { backg
 <dialog id="hasil"></dialog>
 <div id="pesan" role="alert" hidden></div>
 
-<script src="Game.js?v=6"></script>
+<script src="Game.js?v=7"></script>
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=5"></script>
 <script src="Efek.js?v=3"></script>
@@ -473,6 +474,8 @@ function gambar() {
     isi('daftar', tim ? [0, 1].map(function (t) { return '<li class="judul t' + t + '">' + NAMA_TIM[t] + ' (' + anggota[t] + '/2)</li>' + baris.filter(function (_, i) { return S.pemain[i].tim === t; }).join(''); }).join('') : baris.join(''));
     $('penonton').hidden = !S.penonton.length;
     isi('penonton', '👁 Menonton: ' + S.penonton.map(function (x) { return esc(x) + (x === S.nonton ? ' (Anda)' : '') + ikonSuara(x); }).join(', '));
+    $('riwayat').hidden = !S.riwayat.length;
+    $('riwayat').textContent = '⏱️ ' + teksRiwayat();
     $('ikutMain').hidden = !S.nonton; $('ikutMain').disabled = sibuk || n >= (S.tim ? 4 : 5);
     $('ikutMain').textContent = $('ikutMain').disabled && !sibuk ? 'Room sudah penuh, Anda menonton' : 'Ikut main';
     $('atur').hidden = $('mulai').hidden = !pembuat;
@@ -715,6 +718,15 @@ function mainLagi() {
 }
 $('lagi').onclick = mainLagi;
 
+function teksDurasi(d) {
+  var j = Math.floor(d / 3600), m = Math.floor(d % 3600 / 60);
+  return (j ? j + ' jam ' : '') + (j || m ? m + ' menit ' : '') + d % 60 + ' detik';
+}
+function teksCatatan(x) { return teksDurasi(x.d) + ', ' + x.t + ' giliran'; }
+function teksRiwayat() {
+  var r = S.riwayat, total = r.reduce(function (a, b) { return { d: a.d + b.d, t: a.t + b.t }; }, { d: 0, t: 0 });
+  return r.map(function (x, i) { return 'Game ' + (i + 1) + ': ' + teksCatatan(x); }).join(' · ') + (r.length > 1 ? ' · Total: ' + teksCatatan(total) : '');
+}
 function tampilHasil() {
   var urut = S.pemain.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return b.p.skor - a.p.skor || b.i - a.i; });
   var sayaMenang = S.nonton ? false : S.tim ? S.juara === S.pemain[S.saya].tim : urut[0].i === S.saya;
@@ -723,6 +735,7 @@ function tampilHasil() {
     var dua = urut.filter(function (x) { return x.p.tim === t; });
     return '<div class="hasilTim t' + t + '"><b>' + dua.map(function (x) { return esc(x.p.nama); }).join(' & ') + ': ' + skorTim(t) + ' poin</b><ul>' + dua.map(baris).join('') + '</ul></div>';
   }).join('') : '<h2>' + (sayaMenang ? 'Anda menang!' : esc(urut[0].p.nama) + ' menang!') + '</h2><ol>' + urut.map(baris).join('') + '</ol>') +
+    (S.riwayat.length ? '<p>⏱️ Lama permainan: <b>' + teksCatatan(S.riwayat[S.riwayat.length - 1]) + '</b>' + (S.riwayat.length > 1 ? '<br><small>' + teksRiwayat() + '</small>' : '') + '</p>' : '') +
     '<div class="kaki"><button class="tombol dua" id="keluarHasil">Keluar</button><button class="tombol dua" id="tutupHasil">Lihat meja</button>' + (S.nonton ? '' : '<button class="tombol" id="mainLagi">Main lagi</button>') + '</div>';
   $('tutupHasil').onclick = function () { $('hasil').close(); };
   $('keluarHasil').onclick = tanyaKeluar;

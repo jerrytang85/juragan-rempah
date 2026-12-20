@@ -186,6 +186,7 @@ function lewati_(s, sekarang) {
   catat_(s, s.waktu ? 'Waktu ' + p.nama + ' habis.' : 'Giliran ' + p.nama + ' dilewati.');
   if (s.buang) buangMurah_(p.r);
   else istirahat_(p);
+  s.turn++;
   lanjut_(s);
 }
 
@@ -239,7 +240,7 @@ function tampilan_(s, token, sekarang) {
   var selesai = s.fase === 'selesai', aku = s.pemain.filter(function (p) { return p.token === token; })[0], tamu = penonton_(s).filter(function (p) { return p.token === token; })[0];
   return {
     kode: s.kode, v: s.v, fase: s.fase, giliran: s.giliran, buang: s.buang, target: s.target, akhir: !!s.akhir, log: s.log,
-    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, aksi: s.aksi || null, tim: !!s.tim, juara: s.tim && selesai ? s.juara : null, bubar: !!s.bubar, jeda: s.jeda ? pemutus_(s) : null,
+    pasar: s.pasar, pesanan: s.pesanan, emas: s.emas, perak: s.perak, emasHabis: !!s.emasHabis, waktu: s.waktu, sisa: s.tenggat - sekarang, ronde: !!s.ronde, riwayat: s.riwayat || [], aksi: s.aksi || null, tim: !!s.tim, juara: s.tim && selesai ? s.juara : null, bubar: !!s.bubar, jeda: s.jeda ? pemutus_(s) : null,
     saya: s.pemain.map(function (p) { return p.token; }).indexOf(token), nonton: tamu ? tamu.nama : null, penonton: namaPenonton_(s),
     pemain: s.pemain.map(function (p) {
       var milik = p.token === token;
@@ -253,6 +254,9 @@ function tampilan_(s, token, sekarang) {
 
 function simpan_(s, sekarang, gudang) {
   if (s.fase === 'main' && !s.tenggat) s.tenggat = sekarang + (s.jeda ? JEDA_PUTUS : s.waktu ? s.waktu * 1000 + JEDA_LIHAT : JEDA_LEWATI);
+  // Catatan tiap permainan di room ini: d lama dalam detik, t jumlah giliran semua pemain.
+  if (s.fase === 'main' && !s.mulai) { s.mulai = sekarang; s.turn = 0; }
+  if (s.fase === 'selesai' && s.mulai) { s.riwayat = (s.riwayat || []).concat({ d: Math.round((sekarang - s.mulai) / 1000), t: s.turn }); s.mulai = 0; }
   s.v++;
   s.ubah = sekarang;
   gudang.tulis(s);
@@ -391,6 +395,7 @@ function proses(q, gudang) {
         else {
           if (saya !== s.giliran) tolak_('Bukan giliran Anda.');
           langkah_(s, q);
+          if (!s.buang) s.turn++; // giliran baru habis setelah kelebihan rempah dibuang
         }
       }
     }
