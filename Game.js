@@ -309,4 +309,4 @@ function proses(q, gudang) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { proses: proses, KARTU: KARTU, PESANAN: PESANAN, hitung_: hitung_, jumlah_: jumlah_, poinPesanan_: poinPesanan_ };
+if (typeof module !== 'undefined') module.exports = { proses: proses, KARTU: KARTU, PESANAN: PESANAN, hitung_: hitung_, jumlah_: jumlah_, poinPesanan_: poinPesanan_, kocok_: kocok_ };

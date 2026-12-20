@@ -1,6 +1,6 @@
-// Mode latihan: melawan 3 bot, seluruhnya berjalan di HP ini memakai aturan yang sama (Game.js). Server hanya memeriksa sandi.
-var BOT = ['Bot Sari', 'Bot Joko', 'Bot Tono'];
-var latihan = null; // { isi: keadaan permainan (JSON), timer }
+// Lawan bot dan mode latihan, seluruhnya berjalan di HP ini memakai aturan yang sama (Game.js). Server hanya memeriksa sandi latihan.
+var BOT = ['Bot Sari', 'Bot Joko', 'Bot Tono', 'Bot Rina'];
+var latihan = null; // { isi: keadaan permainan (JSON), timer, tingkat: isi TINGKAT, petunjuk: boleh minta petunjuk }
 
 function gudangLatihan() {
   return { sekarang: Date.now, baca: function () { return latihan.isi ? JSON.parse(latihan.isi) : null; }, tulis: function (s) { latihan.isi = JSON.stringify(s); } };
@@ -19,18 +19,35 @@ function tanyaSandi() {
     panggil({ a: 'latihan', sandi: $('sandi').value }).then(function (h) {
       if (!$('aksi').open || S) return;
       $('aksi').close();
-      if (h.cocok) mulaiLatihan(); else pesan('Sandi salah.');
+      if (h.cocok) mulaiLatihan(3, TINGKAT.latihan, true); else pesan('Sandi salah.');
     }).catch(function () { if ($('bukaLatihan')) $('bukaLatihan').disabled = false; pesan('Koneksi bermasalah. Coba lagi.'); });
   };
   $('sandi').focus();
 }
 
+function tanyaBot() {
+  var pilihan = function (nama, isi, awal) { return '<div class="opsi">' + isi.map(function (x) { return '<label><input type="radio" name="' + nama + '" value="' + x[0] + '"' + (x[0] === awal ? ' checked' : '') + '>' + x[1] + '</label>'; }).join('') + '</div>'; };
+  $('aksi').dataset.info = '';
+  bukaAksi('<h2>Lawan bot</h2><form><fieldset><legend>Jumlah bot</legend>' + pilihan('jumlah', [['1', 1], ['2', 2], ['3', 3], ['4', 4]], '3') +
+    '</fieldset><fieldset><legend>Tingkat kesulitan</legend>' + pilihan('tingkat', ['easy', 'medium', 'hard', 'impossible'].map(function (t) { return [t, TINGKAT[t].nama]; }), 'easy') +
+    '</fieldset><p><small>Di Impossible, setiap bot mulai dengan ' + TINGKAT.impossible.kartu + ' kartu dagang terbaik dan gudang berisi rempah mahal. Nyaris mustahil dikalahkan.</small></p>' +
+    '<div class="kaki"><button type="button" class="tombol dua" data-x="batal">Batal</button><button class="tombol">Mulai main</button></div></form>');
+  $('aksi').onclick = function (e) { if (e.target.dataset.x === 'batal') $('aksi').close(); };
+  $('aksi').oncancel = null;
+  $('aksi').querySelector('form').onsubmit = function (e) {
+    e.preventDefault();
+    $('aksi').close();
+    mulaiLatihan(+this.jumlah.value, TINGKAT[this.tingkat.value], false);
+  };
+}
+
 function tokenBot(i) { return 'bot-latihan-nomor-' + i; }
-function mulaiLatihan() {
-  latihan = { isi: '' };
+function mulaiLatihan(nBot, tingkat, petunjuk) {
+  var nama = $('nama').value.trim();
+  latihan = { isi: '', tingkat: tingkat, petunjuk: petunjuk };
   document.body.classList.add('latihan');
-  var s = prosesLatihan({ a: 'buat', token: token, nama: $('nama').value.trim() || 'Anda' });
-  BOT.forEach(function (nama, i) { prosesLatihan({ a: 'gabung', kode: s.kode, token: tokenBot(i), nama: nama }); });
+  var s = prosesLatihan({ a: 'buat', token: token, nama: nama && !/^bot\b/i.test(nama) ? nama : 'Anda' }); // nama bot tidak boleh kembar
+  BOT.slice(0, nBot).forEach(function (nama, i) { prosesLatihan({ a: 'gabung', kode: s.kode, token: tokenBot(i), nama: nama }); });
   mainLatihan();
   jadwal();
 }
@@ -39,7 +56,11 @@ function mainLatihan() {
   var kode = JSON.parse(latihan.isi).kode;
   prosesLatihan({ a: 'ulang', kode: kode, token: token });
   muncul = {}; pindah = {}; datang = {};
-  terima(prosesLatihan({ a: 'mulai', kode: kode, token: token, waktu: 0 }));
+  prosesLatihan({ a: 'mulai', kode: kode, token: token, waktu: 0 });
+  var s = JSON.parse(latihan.isi);
+  beriModal(s, latihan.tingkat, function (p) { return p.token !== token; });
+  latihan.isi = JSON.stringify(s);
+  terima(prosesLatihan({ a: 'lihat', kode: kode, token: token, v: -1 }));
 }
 function hentiLatihan() {
   if (!latihan) return;
@@ -55,7 +76,7 @@ function giliranBot() {
   if (S.fase !== 'main' || S.giliran === S.saya) return;
   latihan.timer = setTimeout(function () {
     var s = JSON.parse(latihan.isi), bot = s.pemain[s.giliran].token;
-    var q = langkahBot(prosesLatihan({ a: 'lihat', kode: s.kode, token: bot, v: -1 }), KUAT_BOT);
+    var q = langkahBot(prosesLatihan({ a: 'lihat', kode: s.kode, token: bot, v: -1 }), latihan.tingkat);
     q.kode = s.kode; q.token = bot; q.v = s.v;
     prosesLatihan(q);
     terima(prosesLatihan({ a: 'lihat', kode: s.kode, token: token, v: -1 }));

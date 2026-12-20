@@ -1,9 +1,17 @@
 // Otak bot dan petunjuk mode latihan. Hanya memakai yang boleh dilihat pemain itu (hasil tampilan_ di Game.js), jadi bot tidak mengintip.
 // Cara berpikir: mencoba rangkaian langkahnya sendiri beberapa giliran ke depan dan menyimpan yang paling menjanjikan (beam search).
 // shortcut: langkah lawan tidak diramalkan, cukup diwakili SABAR; ramalkan kalau bot terasa terlalu mudah.
-if (typeof require !== 'undefined') { var aturan = require('./Game.js'), KARTU = aturan.KARTU, PESANAN = aturan.PESANAN, hitung_ = aturan.hitung_, jumlah_ = aturan.jumlah_, poinPesanan_ = aturan.poinPesanan_; }
+if (typeof require !== 'undefined') { var aturan = require('./Game.js'), KARTU = aturan.KARTU, PESANAN = aturan.PESANAN, hitung_ = aturan.hitung_, jumlah_ = aturan.jumlah_, poinPesanan_ = aturan.poinPesanan_, kocok_ = aturan.kocok_; }
 var SABAR = 0.9; // poin yang baru didapat satu giliran kemudian dihargai 90%
-var KUAT_BOT = [12, 4], KUAT_PETUNJUK = [60, 9]; // [banyak rangkaian yang disimpan, giliran ke depan]
+var KUAT_PETUNJUK = [60, 9]; // [banyak rangkaian yang disimpan, giliran ke depan]
+// asal: peluang bot melangkah sembarangan. kartu dan r: modal awal tambahan, terlihat oleh pemain.
+var TINGKAT = {
+  easy: { nama: 'Easy', kuat: [4, 2], asal: 0.6 },
+  medium: { nama: 'Medium', kuat: [12, 4], asal: 0.2 },
+  hard: { nama: 'Hard', kuat: KUAT_PETUNJUK },
+  impossible: { nama: 'Impossible', kuat: KUAT_PETUNJUK, kartu: 5, r: [0, 2, 3, 4] },
+  latihan: { nama: 'Latihan', kuat: [12, 4] }
+};
 var ISI = KARTU.map(function (k) { return k[0] === '^' ? { naik: +k[1] } : { beri: hitung_(k.split('>')[0]), dapat: hitung_(k.split('>')[1]) }; });
 var MINTA = PESANAN.map(hitung_);
 
@@ -117,9 +125,17 @@ function buangTerbaik(v) {
 }
 
 // Perintah siap kirim untuk proses() di Game.js.
-function langkahBot(v, kuat) {
+function langkahBot(v, tingkat) {
   if (v.buang) return buangTerbaik(v);
-  var q = pikir(v, kuat[0], kuat[1])[0];
+  var semua = pikir(v, tingkat.kuat[0], tingkat.kuat[1]), q = semua[Math.random() < tingkat.asal ? Math.floor(Math.random() * semua.length) : 0];
   return q ? q.q : { a: 'istirahat' };
 }
-if (typeof module !== 'undefined') module.exports = { langkahBot: langkahBot, KUAT_BOT: KUAT_BOT, KUAT_PETUNJUK: KUAT_PETUNJUK };
+
+// Modal awal bot: kartu dagang terbaik dari dek dan isi gudang. s: keadaan lengkap sesudah mulai_().
+function beriModal(s, tingkat, iniBot) {
+  if (!tingkat.kartu) return;
+  s.dek.sort(function (a, b) { return mutu_(b) - mutu_(a); });
+  s.pemain.filter(iniBot).forEach(function (p) { p.r = tingkat.r.slice(); p.tangan = p.tangan.concat(s.dek.splice(0, tingkat.kartu)); });
+  kocok_(s.dek);
+}
+if (typeof module !== 'undefined') module.exports = { langkahBot: langkahBot, beriModal: beriModal, TINGKAT: TINGKAT, KUAT_PETUNJUK: KUAT_PETUNJUK };

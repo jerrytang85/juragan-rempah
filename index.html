@@ -140,6 +140,12 @@ dialog p { margin:0 0 10px; }
 .pilih button.r0 { color:#1c2b2d; }
 .pilih button:disabled { opacity:.3; }
 .pilih b { display:block; font-size:1.2rem; }
+fieldset { border:0; padding:0; margin:0 0 12px; min-width:0; } legend { padding:0 0 6px; font-weight:600; }
+.opsi { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.opsi label { position:relative; display:grid; place-items:center; min-height:46px; border:2px solid #b9ab8a; border-radius:10px; background:#fff; font-size:.85rem; font-weight:600; }
+.opsi input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; }
+.opsi label:has(:checked) { background:#1f6f5c; border-color:#1f6f5c; color:#fff; }
+.opsi label:has(:focus-visible) { outline:3px solid #d08a1c; outline-offset:2px; }
 .kali { display:flex; align-items:center; justify-content:center; gap:18px; font-size:1.4rem; font-weight:800; margin:10px 0; }
 .kali button { width:50px; padding:0; }
 .kaki { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
@@ -165,6 +171,7 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
     <label>Kode room dari teman <input id="kode" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
     <button class="tombol" id="gabung">Gabung room</button>
     <button class="tombol dua" id="buat">Buat room baru</button>
+    <button class="tombol dua" id="lawanBot">Lawan bot</button>
     <button class="tombol dua" id="latihan">Mode latihan</button>
   </div>
   <div id="lobi" hidden style="display:grid;gap:14px">
@@ -235,8 +242,8 @@ dialog ul { padding-left:20px; margin:0; display:grid; gap:7px; }
 <script src="Pahlawan.js?v=2"></script>
 <script src="Suara.js?v=4"></script>
 <script src="Efek.js?v=2"></script>
-<script src="Bot.js?v=1"></script>
-<script src="Latihan.js?v=1"></script>
+<script src="Bot.js?v=2"></script>
+<script src="Latihan.js?v=2"></script>
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxCJe2MZXvEwyIqX-8RsVUP6bPZRq2YCSuYs6R4W3CXm4Ci4ZnmrDrNmqP_ryb6rCZk/exec';
 var AWAL = { room: (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 4), url: location.origin + location.pathname, kartu: KARTU, pesanan: PESANAN };
@@ -398,7 +405,7 @@ function gambar() {
   $('status').className = giliran ? 'giliran' : '';
   $('waktu').hidden = S.fase !== 'main' || !S.waktu;
   $('lewati').hidden = true; // dimunculkan oleh hitung mundur
-  $('petunjuk').hidden = !latihan || S.fase !== 'main'; $('petunjuk').disabled = !boleh;
+  $('petunjuk').hidden = !latihan || !latihan.petunjuk || S.fase !== 'main'; $('petunjuk').disabled = !boleh;
   $('lagi').hidden = S.fase !== 'selesai'; $('lagi').disabled = sibuk;
   $('teksStatus').textContent = S.fase === 'selesai' ? 'Permainan selesai' : (sibuk ? 'Mengirim...' : giliran ? 'Giliran Anda' : 'Giliran ' + S.pemain[S.giliran].nama) + (S.akhir ? ' (putaran terakhir)' : '');
   document.title = giliran ? 'Giliran Anda! Juragan Rempah' : 'Juragan Rempah';
@@ -535,6 +542,7 @@ $('meja').addEventListener('click', function (e) {
   t.addEventListener('click', function (e) { if (geser) { geser = false; e.stopPropagation(); } }, true); // melepas geseran bukan memilih kartu
 })();
 $('latihan').onclick = tanyaSandi;
+$('lawanBot').onclick = tanyaBot;
 $('petunjuk').onclick = beriPetunjuk;
 $('lewati').onclick = function () { kirim({ a: 'lewati' }); };
 $('istirahat').onclick = function () { kirim({ a: 'istirahat' }); };
@@ -551,7 +559,7 @@ function keDepan() {
 function tanyaKeluar() {
   if (S.fase === 'selesai') { panggil({ a: 'keluar' }).catch(function () {}); return keDepan(); }
   $('aksi').dataset.info = 1; // tidak ditutup otomatis saat giliran berganti
-  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Latihan ini akan berakhir.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
+  bukaAksi('<h2>Keluar dari room?</h2><p>' + (S.fase === 'lobi' ? 'Anda bisa masuk lagi dengan kode ' + S.kode + '.' : latihan ? 'Permainan ini akan berakhir.' : 'Anda tidak bisa masuk lagi ke permainan ini. ' + (S.pemain.length > 2 ? 'Pemain lain tetap melanjutkan.' : 'Permainan akan langsung selesai.')) +
     '</p><div class="kaki"><button class="tombol dua" data-x="batal">Batal</button><button class="tombol" data-x="ok">Keluar</button></div>');
   $('aksi').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
